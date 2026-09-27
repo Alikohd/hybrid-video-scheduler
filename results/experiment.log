@@ -1,0 +1,14 @@
+{"strategy": "round_robin", "repeat": 1, "makespan_s": 331.8, "mean_turnaround_s": 87.59, "estimate_error": 0.247, "cloud-1_jobs": 8, "cloud-1_util": 0.219, "edge-1_jobs": 8, "edge-1_util": 0.998, "edge-2_jobs": 8, "edge-2_util": 0.284}
+{"strategy": "least_loaded", "repeat": 1, "makespan_s": 197.48, "mean_turnaround_s": 64.68, "estimate_error": 0.146, "cloud-1_jobs": 11, "cloud-1_util": 0.48, "edge-1_jobs": 8, "edge-1_util": 0.995, "edge-2_jobs": 5, "edge-2_util": 0.541}
+{"strategy": "ect", "repeat": 1, "makespan_s": 111.79, "mean_turnaround_s": 60.7, "estimate_error": 0.136, "cloud-1_jobs": 9, "cloud-1_util": 0.99, "edge-1_jobs": 7, "edge-1_util": 0.9, "edge-2_jobs": 8, "edge-2_util": 0.968}
+{"strategy": "round_robin", "repeat": 2, "makespan_s": 366.0, "mean_turnaround_s": 95.96, "estimate_error": 0.166, "cloud-1_jobs": 8, "cloud-1_util": 0.197, "edge-1_jobs": 8, "edge-1_util": 0.997, "edge-2_jobs": 8, "edge-2_util": 0.249}
+{"strategy": "least_loaded", "repeat": 2, "makespan_s": 144.78, "mean_turnaround_s": 64.19, "estimate_error": 0.154, "cloud-1_jobs": 10, "cloud-1_util": 0.702, "edge-1_jobs": 9, "edge-1_util": 0.734, "edge-2_jobs": 5, "edge-2_util": 0.993}
+{"strategy": "ect", "repeat": 2, "makespan_s": 110.94, "mean_turnaround_s": 57.12, "estimate_error": 0.179, "cloud-1_jobs": 7, "cloud-1_util": 0.967, "edge-1_jobs": 9, "edge-1_util": 0.837, "edge-2_jobs": 8, "edge-2_util": 0.993}
+{"strategy": "round_robin", "repeat": 3, "makespan_s": 348.42, "mean_turnaround_s": 90.78, "estimate_error": 0.212, "cloud-1_jobs": 8, "cloud-1_util": 0.21, "edge-1_jobs": 8, "edge-1_util": 0.998, "edge-2_jobs": 8, "edge-2_util": 0.263}
+{"strategy": "least_loaded", "repeat": 3, "makespan_s": 181.42, "mean_turnaround_s": 65.2, "estimate_error": 0.171, "cloud-1_jobs": 10, "cloud-1_util": 0.527, "edge-1_jobs": 8, "edge-1_util": 0.997, "edge-2_jobs": 6, "edge-2_util": 0.574}
+{"strategy": "ect", "repeat": 3, "makespan_s": 110.38, "mean_turnaround_s": 58.91, "estimate_error": 0.142, "cloud-1_jobs": 8, "cloud-1_util": 0.991, "edge-1_jobs": 8, "edge-1_util": 0.906, "edge-2_jobs": 8, "edge-2_util": 0.951}
+
+Стратегия         Время пакета, с   Ср. время задания, с
+round_robin         348.7 ±  17.1           91.4 ±   4.2
+least_loaded        174.6 ±  27.0           64.7 ±   0.5
+ect                 111.0 ±   0.7           58.9 ±   1.8

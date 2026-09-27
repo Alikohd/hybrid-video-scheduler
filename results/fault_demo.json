@@ -1,0 +1,761 @@
+{
+ "t0": 1790450522.6400645,
+ "t_stop": 2.56084942817688,
+ "victim": "893ccf26edd2",
+ "jobs": [
+  {
+   "id": "3386e25e0807",
+   "filename": "03_720p_15s.mp4",
+   "input_path": "/data/input/3386e25e0807.mp4",
+   "output_path": "/data/output/3386e25e0807.mp4",
+   "params": {
+    "operation": "transcode_h264"
+   },
+   "state": "DONE",
+   "size_bytes": 7552791,
+   "codec": "h264",
+   "width": 1280,
+   "height": 720,
+   "fps": 25.0,
+   "duration_s": 15.0,
+   "bitrate": 4028155,
+   "work_mpx": 345.6,
+   "node_id": "cloud-1",
+   "attempts": 1,
+   "est_transfer_s": 6.76645608,
+   "est_processing_s": 3.1200643749616574,
+   "transfer_in_s": 3.0867674600012833,
+   "processing_s": 3.3585426259960514,
+   "transfer_out_s": 3.7379927939909976,
+   "error": null,
+   "created_at": 1790450522.6400645,
+   "queued_at": 1790450522.6843078,
+   "assigned_at": 1790450523.056283,
+   "started_at": 1790450523.1246657,
+   "finished_at": 1790450533.3353019
+  },
+  {
+   "id": "893ccf26edd2",
+   "filename": "06_1080p_15s.mp4",
+   "input_path": "/data/input/893ccf26edd2.mp4",
+   "output_path": "/data/output/893ccf26edd2.mp4",
+   "params": {
+    "operation": "transcode_h264"
+   },
+   "state": "DONE",
+   "size_bytes": 15217592,
+   "codec": "h264",
+   "width": 1920,
+   "height": 1080,
+   "fps": 25.0,
+   "duration_s": 15.0,
+   "bitrate": 8116049,
+   "work_mpx": 777.6,
+   "node_id": "cloud-1",
+   "attempts": 2,
+   "est_transfer_s": 13.51148096,
+   "est_processing_s": 7.753407389883098,
+   "transfer_in_s": 6.1503695440042065,
+   "processing_s": 6.828888128002291,
+   "transfer_out_s": 7.145402254012879,
+   "error": null,
+   "created_at": 1790450522.7563534,
+   "queued_at": 1790450534.1621823,
+   "assigned_at": 1790450546.2718668,
+   "started_at": 1790450559.3061712,
+   "finished_at": 1790450579.4816966
+  },
+  {
+   "id": "b274ce807c1f",
+   "filename": "09_360p_15s.mp4",
+   "input_path": "/data/input/b274ce807c1f.mp4",
+   "output_path": "/data/output/b274ce807c1f.mp4",
+   "params": {
+    "operation": "transcode_h264"
+   },
+   "state": "DONE",
+   "size_bytes": 2821328,
+   "codec": "h264",
+   "width": 640,
+   "height": 360,
+   "fps": 25.0,
+   "duration_s": 15.0,
+   "bitrate": 1504708,
+   "work_mpx": 86.4,
+   "node_id": "edge-1",
+   "attempts": 1,
+   "est_transfer_s": 0.506553728,
+   "est_processing_s": 9.2726477125143,
+   "transfer_in_s": 0.2364567500044359,
+   "processing_s": 9.827120796995587,
+   "transfer_out_s": 0.26821366700460203,
+   "error": null,
+   "created_at": 1790450522.8178842,
+   "queued_at": 1790450522.8546488,
+   "assigned_at": 1790450523.059859,
+   "started_at": 1790450523.2147236,
+   "finished_at": 1790450533.5681489
+  },
+  {
+   "id": "66e45465eb85",
+   "filename": "11_360p_10s.mp4",
+   "input_path": "/data/input/66e45465eb85.mp4",
+   "output_path": "/data/output/66e45465eb85.mp4",
+   "params": {
+    "operation": "transcode_h264"
+   },
+   "state": "DONE",
+   "size_bytes": 1838455,
+   "codec": "h264",
+   "width": 640,
+   "height": 360,
+   "fps": 25.0,
+   "duration_s": 10.0,
+   "bitrate": 1470764,
+   "work_mpx": 57.6,
+   "node_id": "cloud-1",
+   "attempts": 1,
+   "est_transfer_s": 1.7378404,
+   "est_processing_s": 0.5200107291602762,
+   "transfer_in_s": 0.7992090829939116,
+   "processing_s": 0.7359735000063665,
+   "transfer_out_s": 0.9060181249951711,
+   "error": null,
+   "created_at": 1790450522.8680718,
+   "queued_at": 1790450522.9028456,
+   "assigned_at": 1790450523.0650685,
+   "started_at": 1790450533.3409882,
+   "finished_at": 1790450535.794674
+  },
+  {
+   "id": "ba5cf9ec30a4",
+   "filename": "14_720p_15s.mp4",
+   "input_path": "/data/input/ba5cf9ec30a4.mp4",
+   "output_path": "/data/output/ba5cf9ec30a4.mp4",
+   "params": {
+    "operation": "transcode_h264"
+   },
+   "state": "DONE",
+   "size_bytes": 7578740,
+   "codec": "h264",
+   "width": 1280,
+   "height": 720,
+   "fps": 25.0,
+   "duration_s": 15.0,
+   "bitrate": 4041994,
+   "work_mpx": 345.6,
+   "node_id": "cloud-1",
+   "attempts": 1,
+   "est_transfer_s": 6.789291200000001,
+   "est_processing_s": 3.2349142948820324,
+   "transfer_in_s": 3.0972772509994684,
+   "processing_s": 3.1990001679951092,
+   "transfer_out_s": 3.760060751999845,
+   "error": null,
+   "created_at": 1790450522.9389513,
+   "queued_at": 1790450522.9752884,
+   "assigned_at": 1790450533.657403,
+   "started_at": 1790450535.8011465,
+   "finished_at": 1790450545.8920681
+  },
+  {
+   "id": "8ed438e425f4",
+   "filename": "16_360p_15s.mp4",
+   "input_path": "/data/input/8ed438e425f4.mp4",
+   "output_path": "/data/output/8ed438e425f4.mp4",
+   "params": {
+    "operation": "transcode_h264"
+   },
+   "state": "DONE",
+   "size_bytes": 2832737,
+   "codec": "h264",
+   "width": 640,
+   "height": 360,
+   "fps": 25.0,
+   "duration_s": 15.0,
+   "bitrate": 1510793,
+   "work_mpx": 86.4,
+   "node_id": "edge-1",
+   "attempts": 1,
+   "est_transfer_s": 0.508561712,
+   "est_processing_s": 9.2726477125143,
+   "transfer_in_s": 0.23758120799902827,
+   "processing_s": 9.85240112899919,
+   "transfer_out_s": 0.2715459169994574,
+   "error": null,
+   "created_at": 1790450522.9927006,
+   "queued_at": 1790450523.0276935,
+   "assigned_at": 1790450523.067763,
+   "started_at": 1790450533.5740275,
+   "finished_at": 1790450543.9571981
+  },
+  {
+   "id": "d1d943411295",
+   "filename": "19_720p_20s.mp4",
+   "input_path": "/data/input/d1d943411295.mp4",
+   "output_path": "/data/output/d1d943411295.mp4",
+   "params": {
+    "operation": "transcode_h264"
+   },
+   "state": "DONE",
+   "size_bytes": 10090743,
+   "codec": "h264",
+   "width": 1280,
+   "height": 720,
+   "fps": 25.0,
+   "duration_s": 20.0,
+   "bitrate": 4036297,
+   "work_mpx": 460.8,
+   "node_id": "cloud-1",
+   "attempts": 1,
+   "est_transfer_s": 8.99985384,
+   "est_processing_s": 4.978982814741361,
+   "transfer_in_s": 4.099056502003805,
+   "processing_s": 4.2842963360017166,
+   "transfer_out_s": 4.971769128009328,
+   "error": null,
+   "created_at": 1790450523.078944,
+   "queued_at": 1790450523.1181488,
+   "assigned_at": 1790450536.1783533,
+   "started_at": 1790450545.9002075,
+   "finished_at": 1790450559.2974632
+  },
+  {
+   "id": "adbd432153f2",
+   "filename": "23_360p_20s.mp4",
+   "input_path": "/data/input/adbd432153f2.mp4",
+   "output_path": "/data/output/adbd432153f2.mp4",
+   "params": {
+    "operation": "transcode_h264"
+   },
+   "state": "DONE",
+   "size_bytes": 3748264,
+   "codec": "h264",
+   "width": 640,
+   "height": 360,
+   "fps": 25.0,
+   "duration_s": 20.0,
+   "bitrate": 1499305,
+   "work_mpx": 115.2,
+   "node_id": "edge-1",
+   "attempts": 1,
+   "est_transfer_s": 0.6696944640000001,
+   "est_processing_s": 12.722447972217317,
+   "transfer_in_s": 0.30639829199935775,
+   "processing_s": 15.086599881993607,
+   "transfer_out_s": 0.35722462499688845,
+   "error": null,
+   "created_at": 1790450523.1414187,
+   "queued_at": 1790450534.1613622,
+   "assigned_at": 1790450534.163003,
+   "started_at": 1790450543.9654727,
+   "finished_at": 1790450559.7388084
+  }
+ ],
+ "events": {
+  "3386e25e0807": [
+   {
+    "id": 1,
+    "job_id": "3386e25e0807",
+    "ts": 1790450522.6400645,
+    "from_state": null,
+    "to_state": "CREATED",
+    "node_id": null,
+    "note": "файл принят"
+   },
+   {
+    "id": 2,
+    "job_id": "3386e25e0807",
+    "ts": 1790450522.6843078,
+    "from_state": "CREATED",
+    "to_state": "QUEUED",
+    "node_id": null,
+    "note": "метаданные извлечены"
+   },
+   {
+    "id": 13,
+    "job_id": "3386e25e0807",
+    "ts": 1790450523.056283,
+    "from_state": "QUEUED",
+    "to_state": "ASSIGNED",
+    "node_id": "cloud-1",
+    "note": "ect: ожидаемое завершение через 9.9 с"
+   },
+   {
+    "id": 20,
+    "job_id": "3386e25e0807",
+    "ts": 1790450523.1246657,
+    "from_state": "ASSIGNED",
+    "to_state": "RUNNING",
+    "node_id": "cloud-1",
+    "note": null
+   },
+   {
+    "id": 26,
+    "job_id": "3386e25e0807",
+    "ts": 1790450533.3353019,
+    "from_state": "RUNNING",
+    "to_state": "DONE",
+    "node_id": "cloud-1",
+    "note": "результат получен"
+   }
+  ],
+  "893ccf26edd2": [
+   {
+    "id": 3,
+    "job_id": "893ccf26edd2",
+    "ts": 1790450522.7563534,
+    "from_state": null,
+    "to_state": "CREATED",
+    "node_id": null,
+    "note": "файл принят"
+   },
+   {
+    "id": 4,
+    "job_id": "893ccf26edd2",
+    "ts": 1790450522.797298,
+    "from_state": "CREATED",
+    "to_state": "QUEUED",
+    "node_id": null,
+    "note": "метаданные извлечены"
+   },
+   {
+    "id": 14,
+    "job_id": "893ccf26edd2",
+    "ts": 1790450523.0580738,
+    "from_state": "QUEUED",
+    "to_state": "ASSIGNED",
+    "node_id": "edge-2",
+    "note": "ect: ожидаемое завершение через 27.6 с"
+   },
+   {
+    "id": 24,
+    "job_id": "893ccf26edd2",
+    "ts": 1790450523.217442,
+    "from_state": "ASSIGNED",
+    "to_state": "RUNNING",
+    "node_id": "edge-2",
+    "note": null
+   },
+   {
+    "id": 32,
+    "job_id": "893ccf26edd2",
+    "ts": 1790450534.1621823,
+    "from_state": "RUNNING",
+    "to_state": "QUEUED",
+    "node_id": null,
+    "note": "узел edge-2 недоступен"
+   },
+   {
+    "id": 41,
+    "job_id": "893ccf26edd2",
+    "ts": 1790450546.2718668,
+    "from_state": "QUEUED",
+    "to_state": "ASSIGNED",
+    "node_id": "cloud-1",
+    "note": "ect: ожидаемое завершение через 34.9 с"
+   },
+   {
+    "id": 43,
+    "job_id": "893ccf26edd2",
+    "ts": 1790450559.3061712,
+    "from_state": "ASSIGNED",
+    "to_state": "RUNNING",
+    "node_id": "cloud-1",
+    "note": null
+   },
+   {
+    "id": 45,
+    "job_id": "893ccf26edd2",
+    "ts": 1790450579.4816966,
+    "from_state": "RUNNING",
+    "to_state": "DONE",
+    "node_id": "cloud-1",
+    "note": "результат получен"
+   }
+  ],
+  "b274ce807c1f": [
+   {
+    "id": 5,
+    "job_id": "b274ce807c1f",
+    "ts": 1790450522.8178842,
+    "from_state": null,
+    "to_state": "CREATED",
+    "node_id": null,
+    "note": "файл принят"
+   },
+   {
+    "id": 6,
+    "job_id": "b274ce807c1f",
+    "ts": 1790450522.8546488,
+    "from_state": "CREATED",
+    "to_state": "QUEUED",
+    "node_id": null,
+    "note": "метаданные извлечены"
+   },
+   {
+    "id": 15,
+    "job_id": "b274ce807c1f",
+    "ts": 1790450523.059859,
+    "from_state": "QUEUED",
+    "to_state": "ASSIGNED",
+    "node_id": "edge-1",
+    "note": "ect: ожидаемое завершение через 9.8 с"
+   },
+   {
+    "id": 23,
+    "job_id": "b274ce807c1f",
+    "ts": 1790450523.2147236,
+    "from_state": "ASSIGNED",
+    "to_state": "RUNNING",
+    "node_id": "edge-1",
+    "note": null
+   },
+   {
+    "id": 28,
+    "job_id": "b274ce807c1f",
+    "ts": 1790450533.5681489,
+    "from_state": "RUNNING",
+    "to_state": "DONE",
+    "node_id": "edge-1",
+    "note": "результат получен"
+   }
+  ],
+  "66e45465eb85": [
+   {
+    "id": 7,
+    "job_id": "66e45465eb85",
+    "ts": 1790450522.8680718,
+    "from_state": null,
+    "to_state": "CREATED",
+    "node_id": null,
+    "note": "файл принят"
+   },
+   {
+    "id": 8,
+    "job_id": "66e45465eb85",
+    "ts": 1790450522.9028456,
+    "from_state": "CREATED",
+    "to_state": "QUEUED",
+    "node_id": null,
+    "note": "метаданные извлечены"
+   },
+   {
+    "id": 16,
+    "job_id": "66e45465eb85",
+    "ts": 1790450523.0650685,
+    "from_state": "QUEUED",
+    "to_state": "ASSIGNED",
+    "node_id": "cloud-1",
+    "note": "ect: ожидаемое завершение через 12.1 с"
+   },
+   {
+    "id": 27,
+    "job_id": "66e45465eb85",
+    "ts": 1790450533.3409882,
+    "from_state": "ASSIGNED",
+    "to_state": "RUNNING",
+    "node_id": "cloud-1",
+    "note": null
+   },
+   {
+    "id": 34,
+    "job_id": "66e45465eb85",
+    "ts": 1790450535.794674,
+    "from_state": "RUNNING",
+    "to_state": "DONE",
+    "node_id": "cloud-1",
+    "note": "результат получен"
+   }
+  ],
+  "ba5cf9ec30a4": [
+   {
+    "id": 9,
+    "job_id": "ba5cf9ec30a4",
+    "ts": 1790450522.9389513,
+    "from_state": null,
+    "to_state": "CREATED",
+    "node_id": null,
+    "note": "файл принят"
+   },
+   {
+    "id": 10,
+    "job_id": "ba5cf9ec30a4",
+    "ts": 1790450522.9752884,
+    "from_state": "CREATED",
+    "to_state": "QUEUED",
+    "node_id": null,
+    "note": "метаданные извлечены"
+   },
+   {
+    "id": 30,
+    "job_id": "ba5cf9ec30a4",
+    "ts": 1790450533.657403,
+    "from_state": "QUEUED",
+    "to_state": "ASSIGNED",
+    "node_id": "cloud-1",
+    "note": "ect: ожидаемое завершение через 12.0 с"
+   },
+   {
+    "id": 35,
+    "job_id": "ba5cf9ec30a4",
+    "ts": 1790450535.8011465,
+    "from_state": "ASSIGNED",
+    "to_state": "RUNNING",
+    "node_id": "cloud-1",
+    "note": null
+   },
+   {
+    "id": 39,
+    "job_id": "ba5cf9ec30a4",
+    "ts": 1790450545.8920681,
+    "from_state": "RUNNING",
+    "to_state": "DONE",
+    "node_id": "cloud-1",
+    "note": "результат получен"
+   }
+  ],
+  "8ed438e425f4": [
+   {
+    "id": 11,
+    "job_id": "8ed438e425f4",
+    "ts": 1790450522.9927006,
+    "from_state": null,
+    "to_state": "CREATED",
+    "node_id": null,
+    "note": "файл принят"
+   },
+   {
+    "id": 12,
+    "job_id": "8ed438e425f4",
+    "ts": 1790450523.0276935,
+    "from_state": "CREATED",
+    "to_state": "QUEUED",
+    "node_id": null,
+    "note": "метаданные извлечены"
+   },
+   {
+    "id": 17,
+    "job_id": "8ed438e425f4",
+    "ts": 1790450523.067763,
+    "from_state": "QUEUED",
+    "to_state": "ASSIGNED",
+    "node_id": "edge-1",
+    "note": "ect: ожидаемое завершение через 19.6 с"
+   },
+   {
+    "id": 29,
+    "job_id": "8ed438e425f4",
+    "ts": 1790450533.5740275,
+    "from_state": "ASSIGNED",
+    "to_state": "RUNNING",
+    "node_id": "edge-1",
+    "note": null
+   },
+   {
+    "id": 37,
+    "job_id": "8ed438e425f4",
+    "ts": 1790450543.9571981,
+    "from_state": "RUNNING",
+    "to_state": "DONE",
+    "node_id": "edge-1",
+    "note": "результат получен"
+   }
+  ],
+  "d1d943411295": [
+   {
+    "id": 18,
+    "job_id": "d1d943411295",
+    "ts": 1790450523.078944,
+    "from_state": null,
+    "to_state": "CREATED",
+    "node_id": null,
+    "note": "файл принят"
+   },
+   {
+    "id": 19,
+    "job_id": "d1d943411295",
+    "ts": 1790450523.1181488,
+    "from_state": "CREATED",
+    "to_state": "QUEUED",
+    "node_id": null,
+    "note": "метаданные извлечены"
+   },
+   {
+    "id": 36,
+    "job_id": "d1d943411295",
+    "ts": 1790450536.1783533,
+    "from_state": "QUEUED",
+    "to_state": "ASSIGNED",
+    "node_id": "cloud-1",
+    "note": "ect: ожидаемое завершение через 23.6 с"
+   },
+   {
+    "id": 40,
+    "job_id": "d1d943411295",
+    "ts": 1790450545.9002075,
+    "from_state": "ASSIGNED",
+    "to_state": "RUNNING",
+    "node_id": "cloud-1",
+    "note": null
+   },
+   {
+    "id": 42,
+    "job_id": "d1d943411295",
+    "ts": 1790450559.2974632,
+    "from_state": "RUNNING",
+    "to_state": "DONE",
+    "node_id": "cloud-1",
+    "note": "результат получен"
+   }
+  ],
+  "adbd432153f2": [
+   {
+    "id": 21,
+    "job_id": "adbd432153f2",
+    "ts": 1790450523.1414187,
+    "from_state": null,
+    "to_state": "CREATED",
+    "node_id": null,
+    "note": "файл принят"
+   },
+   {
+    "id": 22,
+    "job_id": "adbd432153f2",
+    "ts": 1790450523.1795611,
+    "from_state": "CREATED",
+    "to_state": "QUEUED",
+    "node_id": null,
+    "note": "метаданные извлечены"
+   },
+   {
+    "id": 25,
+    "job_id": "adbd432153f2",
+    "ts": 1790450523.571069,
+    "from_state": "QUEUED",
+    "to_state": "ASSIGNED",
+    "node_id": "edge-2",
+    "note": "ect: ожидаемое завершение через 31.6 с"
+   },
+   {
+    "id": 31,
+    "job_id": "adbd432153f2",
+    "ts": 1790450534.1613622,
+    "from_state": "ASSIGNED",
+    "to_state": "QUEUED",
+    "node_id": null,
+    "note": "узел edge-2 недоступен"
+   },
+   {
+    "id": 33,
+    "job_id": "adbd432153f2",
+    "ts": 1790450534.163003,
+    "from_state": "QUEUED",
+    "to_state": "ASSIGNED",
+    "node_id": "edge-1",
+    "note": "ect: ожидаемое завершение через 22.6 с"
+   },
+   {
+    "id": 38,
+    "job_id": "adbd432153f2",
+    "ts": 1790450543.9654727,
+    "from_state": "ASSIGNED",
+    "to_state": "RUNNING",
+    "node_id": "edge-1",
+    "note": null
+   },
+   {
+    "id": 44,
+    "job_id": "adbd432153f2",
+    "ts": 1790450559.7388084,
+    "from_state": "RUNNING",
+    "to_state": "DONE",
+    "node_id": "edge-1",
+    "note": "результат получен"
+   }
+  ]
+ },
+ "nodes": [
+  {
+   "id": "cloud-1",
+   "zone": "cloud",
+   "cpus": 3.0,
+   "perf": 108.89634163120672,
+   "perf_initial": 110.76694531478925,
+   "bandwidth_mbps": 20.0,
+   "latency_ms": 60.0,
+   "registered_at": 1790450514.1940086,
+   "last_seen": 1790450579.7969897,
+   "alive": 1,
+   "active_jobs": 0,
+   "backlog_s": 0.0
+  },
+  {
+   "id": "edge-1",
+   "zone": "edge",
+   "cpus": 0.5,
+   "perf": 8.274031948472365,
+   "perf_initial": 9.317727005135241,
+   "bandwidth_mbps": 100.0,
+   "latency_ms": 5.0,
+   "registered_at": 1790450521.9865885,
+   "last_seen": 1790450579.7769,
+   "alive": 1,
+   "active_jobs": 0,
+   "backlog_s": 0.0
+  },
+  {
+   "id": "edge-2",
+   "zone": "edge",
+   "cpus": 1.0,
+   "perf": 31.274243873417348,
+   "perf_initial": 31.274243873417348,
+   "bandwidth_mbps": 100.0,
+   "latency_ms": 5.0,
+   "registered_at": 1790450516.0534723,
+   "last_seen": 1790450524.1356804,
+   "alive": 0,
+   "active_jobs": 0,
+   "backlog_s": 0.0
+  }
+ ],
+ "stats": {
+  "strategy": "ect",
+  "jobs": 8,
+  "by_state": {
+   "DONE": 8
+  },
+  "makespan_s": 56.84163212776184,
+  "mean_turnaround_s": 25.97887134552002,
+  "processing_estimate_error": 0.11814676760440278,
+  "nodes": {
+   "cloud-1": {
+    "zone": "cloud",
+    "perf_initial": 110.76694531478925,
+    "perf": 108.89634163120672,
+    "jobs": 5,
+    "work_mpx": 1987.2,
+    "busy_s": 56.16062365101243,
+    "utilization": 0.9880191955920843
+   },
+   "edge-1": {
+    "zone": "edge",
+    "perf_initial": 9.317727005135241,
+    "perf": 8.274031948472365,
+    "jobs": 3,
+    "work_mpx": 288.0,
+    "busy_s": 36.443542266992154,
+    "utilization": 0.6411417283915899
+   },
+   "edge-2": {
+    "zone": "edge",
+    "perf_initial": 31.274243873417348,
+    "perf": 31.274243873417348,
+    "jobs": 0,
+    "work_mpx": 0.0,
+    "busy_s": 0.0,
+    "utilization": 0.0
+   }
+  }
+ }
+}
