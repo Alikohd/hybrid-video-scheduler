@@ -10,7 +10,8 @@ services:
   server:
     build: .
     image: hvs:local
-    command: ["uvicorn", "hvs.server:app", "--host", "0.0.0.0", "--port", "8000", "--log-level", "warning"]
+    command: ["uvicorn", "hvs.server:app", "--host", "0.0.0.0", "--port", "8000", "--log-level", "warning",
+              "--timeout-keep-alive", "300"]
     environment:
       HVS_STRATEGY: ${HVS_STRATEGY:-ect}
       HVS_ADAPTIVE: ${HVS_ADAPTIVE:-1}

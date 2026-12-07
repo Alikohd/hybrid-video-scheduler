@@ -11,12 +11,15 @@ x-worker: &worker
 services:
   server:
     image: hvs:local
-    command: ["uvicorn", "hvs.server:app", "--host", "0.0.0.0", "--port", "8000", "--log-level", "warning"]
+    command: ["uvicorn", "hvs.server:app", "--host", "0.0.0.0", "--port", "8000", "--log-level", "warning",
+              "--timeout-keep-alive", "300"]
     environment:
       HVS_STRATEGY: ${HVS_STRATEGY:-ect}
       HVS_ADAPTIVE: ${HVS_ADAPTIVE:-1}
       HVS_ADAPT_LINK: ${HVS_ADAPT_LINK:-1}
       HVS_SEGMENT_S: ${HVS_SEGMENT_S:-0}
+      # реальный канал до облака иногда замирает на несколько секунд
+      HVS_HEARTBEAT_TIMEOUT_S: "30"
     ports: ["127.0.0.1:8000:8000"]
     volumes: ["server-data:/data"]
 

@@ -42,6 +42,8 @@ def test_job_with_operation_goes_through_lifecycle(tmp_path, clip, monkeypatch):
 
         running = client.post("/nodes/edge-1/next").json()
         assert running["id"] == transcode["id"] and running["state"] == "RUNNING"
+        # ответ потерялся, узел спрашивает снова и получает то же задание
+        assert client.post("/nodes/edge-1/next").json()["id"] == transcode["id"]
         client.post(f"/jobs/{transcode['id']}/fail", json={"node_id": "edge-1", "error": "проверка"})
 
         # после возврата перекодирования в очередь первым на узле выполняется детекция

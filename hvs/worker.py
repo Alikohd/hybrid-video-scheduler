@@ -46,6 +46,27 @@ def cpu_limit() -> float:
     return float(os.cpu_count() or 1)
 
 
+def retrying(request, *args, attempts: int = 3, **kwargs):
+    # кратковременный обрыв соединения на реальном канале не должен срывать задание:
+    # запросы агента повторяемы (выдача задания, передача результата и завершение идемпотентны)
+    for attempt in range(1, attempts + 1):
+        try:
+            return request(*args, **kwargs)
+        except httpx.TransportError as e:
+            if attempt == attempts:
+                raise
+            log.warning("обрыв соединения (%s), повтор %d", e, attempt)
+            time.sleep(1)
+
+
+def download(client: httpx.Client, url: str, dst: Path) -> None:
+    with client.stream("GET", url) as r:
+        r.raise_for_status()
+        with dst.open("wb") as f:
+            for chunk in r.iter_bytes():
+                f.write(chunk)
+
+
 def emulate_link(nbytes: int, elapsed: float) -> None:
     if EMULATE_LINK:
         time.sleep(max(0.0, LATENCY_MS / 1000 + nbytes * 8 / (BANDWIDTH_MBPS * 1e6) - elapsed))
@@ -163,11 +184,7 @@ def run_job(client: httpx.Client, job: dict) -> None:
     log.info("задание %s: %s, %s", job_id, job["filename"], op.name)
     try:
         started = time.monotonic()
-        with client.stream("GET", f"/jobs/{job_id}/input") as r:
-            r.raise_for_status()
-            with src.open("wb") as f:
-                for chunk in r.iter_bytes():
-                    f.write(chunk)
+        retrying(download, client, f"/jobs/{job_id}/input", src)
         emulate_link(src.stat().st_size, time.monotonic() - started)
         transfer_in = time.monotonic() - started
         link.add_download(src.stat().st_size, transfer_in)
@@ -177,8 +194,8 @@ def run_job(client: httpx.Client, job: dict) -> None:
         processing = time.monotonic() - started
 
         started = time.monotonic()
-        r = client.put(f"/jobs/{job_id}/output", params={"node_id": NODE_ID}, content=dst.read_bytes(),
-                       headers={"Content-Type": op.media_type})
+        r = retrying(client.put, f"/jobs/{job_id}/output", params={"node_id": NODE_ID}, content=dst.read_bytes(),
+                     headers={"Content-Type": op.media_type})
         if r.status_code == 409:
             log.warning("задание %s уже снято с узла, результат отброшен", job_id)
             return
@@ -186,8 +203,9 @@ def run_job(client: httpx.Client, job: dict) -> None:
         emulate_link(dst.stat().st_size, time.monotonic() - started)
         transfer_out = time.monotonic() - started
         link.add_upload(dst.stat().st_size, transfer_out)
-        r = client.post(f"/jobs/{job_id}/result", json={"node_id": NODE_ID, "transfer_in_s": transfer_in,
-                                                         "processing_s": processing, "transfer_out_s": transfer_out})
+        r = retrying(client.post, f"/jobs/{job_id}/result",
+                     json={"node_id": NODE_ID, "transfer_in_s": transfer_in,
+                           "processing_s": processing, "transfer_out_s": transfer_out})
         if r.status_code == 409:
             log.warning("задание %s уже снято с узла, результат отброшен", job_id)
             return
@@ -225,7 +243,7 @@ def main() -> None:
         threading.Thread(target=heartbeat_loop, args=(calibration,), daemon=True).start()
         while True:
             try:
-                r = client.post(f"/nodes/{NODE_ID}/next")
+                r = retrying(client.post, f"/nodes/{NODE_ID}/next")
                 if r.status_code == 404:
                     register(client, calibration)
                     continue
