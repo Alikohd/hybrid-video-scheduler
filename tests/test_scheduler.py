@@ -48,6 +48,36 @@ def test_least_loaded_respects_queue_depth():
     assert len(plan) == 4
 
 
+def equal_nodes():
+    return [NodeView(f"n{i}", "edge", perf=10, bandwidth_mbps=100, latency_ms=0) for i in (1, 2)]
+
+
+# задания на 1, 2, 3 и 4 с обработки, порядок в очереди перемешан
+BATCH = [JobView(f"j{w}", size_bytes=1, work_mpx=w) for w in (20, 40, 10, 30)]
+
+
+def test_min_min_dispatches_shortest_jobs_first():
+    plan = scheduler.plan(BATCH, equal_nodes(), scheduler.MinMin(), queue_depth=1)
+    assert [(a.job_id, a.node_id) for a in plan] == [("j10", "n1"), ("j20", "n2")]
+
+
+def test_max_min_dispatches_longest_jobs_first():
+    plan = scheduler.plan(BATCH, equal_nodes(), scheduler.MaxMin(), queue_depth=1)
+    assert [(a.job_id, a.node_id) for a in plan] == [("j40", "n1"), ("j30", "n2")]
+
+
+def test_heft_orders_jobs_by_mean_cost():
+    strategy = scheduler.Heft()
+    assert [j.id for j in strategy.order(BATCH, equal_nodes())] == ["j40", "j30", "j20", "j10"]
+    plan = scheduler.plan(BATCH, equal_nodes(), strategy, queue_depth=1)
+    assert [(a.job_id, a.node_id) for a in plan] == [("j40", "n1"), ("j30", "n2")]
+
+
+def test_ect_keeps_queue_order():
+    plan = scheduler.plan(BATCH, equal_nodes(), scheduler.EarliestCompletion(), queue_depth=1)
+    assert [(a.job_id, a.node_id) for a in plan] == [("j20", "n1"), ("j40", "n2")]
+
+
 def test_updated_perf_moves_towards_observation():
     assert scheduler.updated_perf(10, 20, alpha=0.5) == pytest.approx(15)
 

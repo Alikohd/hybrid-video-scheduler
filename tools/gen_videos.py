@@ -25,8 +25,9 @@ def main() -> None:
     combos = [(p, d) for p in PROFILES for d in DURATIONS_S] * args.copies
     random.Random(args.seed).shuffle(combos)
     args.out.mkdir(parents=True, exist_ok=True)
+    width = len(str(len(combos)))
     for i, ((w, h, kbps), dur) in enumerate(combos, 1):
-        path = args.out / f"{i:02d}_{h}p_{dur}s.mp4"
+        path = args.out / f"{i:0{width}d}_{h}p_{dur}s.mp4"
         if not path.exists():
             subprocess.run(synthetic_clip_cmd(path, w, h, FPS, dur, kbps), check=True)
         print(f"{path.name:22} {path.stat().st_size / 1e6:6.1f} МБ")

@@ -26,6 +26,8 @@ TICK_S = 0.5
 
 log = logging.getLogger("hvs.server")
 db: Storage
+paused = False
+released_at: float | None = None
 
 
 @asynccontextmanager
@@ -78,6 +80,8 @@ def schedule_tick(strategy) -> None:
         log.warning("узел %s не отвечает, его задания возвращаются в очередь", node_id)
         for job in db.active_jobs_of(node_id):
             release(job, f"узел {node_id} недоступен")
+    if paused:
+        return
 
     queued = db.list_jobs(JobState.QUEUED)
     if not queued:
@@ -220,6 +224,19 @@ def next_job(node_id: str):
     return job if job else Response(status_code=204)
 
 
+@app.post("/scheduler/pause", status_code=204, tags=["Планирование"],
+          summary="Приостановить распределение, чтобы поставить пакет в очередь целиком")
+def pause_scheduling():
+    global paused
+    paused = True
+
+
+@app.post("/scheduler/resume", status_code=204, tags=["Планирование"], summary="Возобновить распределение")
+def resume_scheduling():
+    global paused, released_at
+    paused, released_at = False, time.time()
+
+
 @app.get("/nodes", tags=["Мониторинг"], summary="Узлы и их загрузка")
 def list_nodes():
     views = {v.id: v for v in node_views(time.time())}
@@ -230,4 +247,4 @@ def list_nodes():
 
 @app.get("/stats", tags=["Мониторинг"], summary="Показатели обработки")
 def stats():
-    return {"strategy": STRATEGY} | metrics.summarize(db.list_jobs(), db.list_nodes())
+    return {"strategy": STRATEGY} | metrics.summarize(db.list_jobs(), db.list_nodes(), start=released_at)

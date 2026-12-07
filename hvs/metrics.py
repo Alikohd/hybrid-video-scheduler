@@ -1,7 +1,7 @@
 from statistics import mean
 
 
-def summarize(jobs: list[dict], nodes: list[dict]) -> dict:
+def summarize(jobs: list[dict], nodes: list[dict], start: float | None = None) -> dict:
     by_state: dict[str, int] = {}
     for job in jobs:
         by_state[job["state"]] = by_state.get(job["state"], 0) + 1
@@ -11,11 +11,14 @@ def summarize(jobs: list[dict], nodes: list[dict]) -> dict:
     if not finished:
         return result
     done = [j for j in finished if j["state"] == "DONE"]
-    # время обработки пакета, от поступления первого задания до завершения последнего
-    makespan = max(j["finished_at"] for j in finished) - min(j["created_at"] for j in jobs)
+    # время обработки пакета: от поступления первого задания (или снятия паузы, если пакет
+    # ставился в очередь целиком) до завершения последнего
+    if start is None:
+        start = min(j["created_at"] for j in jobs)
+    makespan = max(j["finished_at"] for j in finished) - start
     result["makespan_s"] = makespan
     if done:
-        result["mean_turnaround_s"] = mean(j["finished_at"] - j["created_at"] for j in done)
+        result["mean_turnaround_s"] = mean(j["finished_at"] - max(j["created_at"], start) for j in done)
         errors = [abs(j["est_processing_s"] - j["processing_s"]) / j["processing_s"]
                   for j in done if j["est_processing_s"] and j["processing_s"]]
         if errors:

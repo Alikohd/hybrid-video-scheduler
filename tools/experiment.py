@@ -1,6 +1,8 @@
 """Сравнение стратегий распределения на тестовом пакете видео.
 
-    python -m tools.experiment --repeats 3
+    python -m tools.experiment --samples samples108 --out results/heuristics_108 --repeats 3
+
+Прерванную серию можно продолжить той же командой: выполненные прогоны берутся из raw/.
 """
 import argparse
 import csv
@@ -15,8 +17,7 @@ import httpx
 
 from tools.submit import submit, wait
 
-STRATEGIES = ["round_robin", "least_loaded", "ect"]
-NODES = ["cloud-1", "edge-1", "edge-2"]
+STRATEGIES = ["round_robin", "least_loaded", "ect", "min_min", "max_min", "heft"]
 
 
 def compose(*args: str, env: dict | None = None) -> None:
@@ -36,14 +37,17 @@ def wait_nodes(client: httpx.Client, count: int, timeout_s: float = 120) -> None
     raise TimeoutError("узлы не зарегистрировались")
 
 
-def run_once(strategy: str, files: list[Path], server: str, log_path: Path) -> dict:
+def run_once(strategy: str, files: list[Path], args, log_path: Path) -> dict:
     compose("down", "-v")
     compose("up", "-d", env={"HVS_STRATEGY": strategy})
     try:
-        with httpx.Client(base_url=server, timeout=120) as client:
-            wait_nodes(client, len(NODES))
+        with httpx.Client(base_url=args.server, timeout=120) as client:
+            wait_nodes(client, args.nodes)
+            # пакет ставится в очередь целиком и только потом отдаётся планировщику
+            client.post("/scheduler/pause").raise_for_status()
             ids = submit(client, files)
-            jobs = wait(client, ids, verbose=False)
+            client.post("/scheduler/resume").raise_for_status()
+            jobs = wait(client, ids, timeout_s=args.timeout, verbose=False)
             return {"strategy": strategy, "jobs": jobs,
                     "nodes": client.get("/nodes").json(), "stats": client.get("/stats").json()}
     finally:
@@ -61,47 +65,79 @@ def row(strategy: str, repeat: int, stats: dict) -> dict:
          "makespan_s": round(stats["makespan_s"], 2),
          "mean_turnaround_s": round(stats["mean_turnaround_s"], 2),
          "estimate_error": round(stats.get("processing_estimate_error", 0), 3)}
-    for node in NODES:
-        n = stats["nodes"][node]
+    for node, n in sorted(stats["nodes"].items()):
         r[f"{node}_jobs"] = n["jobs"]
         r[f"{node}_util"] = round(n["utilization"], 3)
     return r
 
 
+def save_summary(path: Path, rows: list[dict]) -> None:
+    with path.open("w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(dict.fromkeys(k for r in rows for k in r)))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def code_version() -> dict:
+    def out(*cmd: str) -> str:
+        return subprocess.run(cmd, capture_output=True, text=True).stdout.strip()
+    return {"commit": out("git", "rev-parse", "--short", "HEAD"),
+            "dirty": bool(out("git", "status", "--porcelain", "--untracked-files=no")),
+            "image": out("docker", "image", "inspect", "hvs:local", "--format", "{{.Id}}")[:19]}
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--samples", type=Path, default=Path("samples"))
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--strategies", nargs="+", default=STRATEGIES)
+    parser.add_argument("--nodes", type=int, default=3, help="сколько узлов дождаться перед постановкой пакета")
+    parser.add_argument("--timeout", type=float, default=7200, help="предельная длительность прогона, с")
     parser.add_argument("--server", default="http://localhost:8000")
     parser.add_argument("--out", type=Path, default=Path("results"))
     args = parser.parse_args()
 
     files = sorted(args.samples.glob("*.mp4"))
-    (args.out / "raw").mkdir(parents=True, exist_ok=True)
+    raw = args.out / "raw"
+    raw.mkdir(parents=True, exist_ok=True)
+    compose("build")
+    version = code_version()
+    print(f"пакет: {len(files)} видео из {args.samples}, версия: {version}", flush=True)
+
     rows = []
     for repeat in range(1, args.repeats + 1):
         for strategy in args.strategies:
+            result = None
             for attempt in range(1, 4):
                 name = f"{strategy}_{repeat}_try{attempt}"
-                result = run_once(strategy, files, args.server, args.out / "raw" / f"{name}.log")
-                (args.out / "raw" / f"{name}.json").write_text(json.dumps(result, ensure_ascii=False, indent=1))
+                path = raw / f"{name}.json"
+                if path.exists():
+                    result = json.loads(path.read_text())
+                else:
+                    try:
+                        result = run_once(strategy, files, args, raw / f"{name}.log")
+                    except (TimeoutError, httpx.HTTPError) as e:
+                        print(f"прогон {name} прерван: {e}", flush=True)
+                        result = None
+                        continue
+                    result["version"] = version
+                    path.write_text(json.dumps(result, ensure_ascii=False, indent=1))
                 if is_valid(result):
                     break
                 print(f"прогон {name} недействителен (сбой узла), повтор", flush=True)
+            if result is None:
+                continue
             rows.append(row(strategy, repeat, result["stats"]))
-            print(json.dumps(rows[-1], ensure_ascii=False), flush=True)
+            save_summary(args.out / "summary.csv", rows)
+            print(time.strftime("%H:%M"), json.dumps(rows[-1], ensure_ascii=False), flush=True)
     compose("down", "-v")
-
-    with (args.out / "summary.csv").open("w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
-        writer.writeheader()
-        writer.writerows(rows)
 
     print(f"\n{'Стратегия':14} {'Время пакета, с':>18} {'Ср. время задания, с':>22}")
     for strategy in args.strategies:
         ms = [r["makespan_s"] for r in rows if r["strategy"] == strategy]
         ta = [r["mean_turnaround_s"] for r in rows if r["strategy"] == strategy]
+        if not ms:
+            continue
         sd = lambda xs: stdev(xs) if len(xs) > 1 else 0.0
         print(f"{strategy:14} {mean(ms):10.1f} ± {sd(ms):5.1f} {mean(ta):14.1f} ± {sd(ta):5.1f}")
 
