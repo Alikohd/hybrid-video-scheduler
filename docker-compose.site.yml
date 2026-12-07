@@ -1,0 +1,44 @@
+# Площадка источника видео: сервер распределения и два маломощных туманных узла.
+# Облачный узел запускается на другой машине и подключается к серверу через SSH-туннель.
+name: hvs-site
+
+x-worker: &worker
+  image: hvs:local
+  command: ["python", "-m", "hvs.worker"]
+  depends_on: [server]
+  restart: on-failure
+
+services:
+  server:
+    image: hvs:local
+    command: ["uvicorn", "hvs.server:app", "--host", "0.0.0.0", "--port", "8000", "--log-level", "warning"]
+    environment:
+      HVS_STRATEGY: ${HVS_STRATEGY:-ect}
+      HVS_ADAPTIVE: ${HVS_ADAPTIVE:-1}
+      HVS_ADAPT_LINK: ${HVS_ADAPT_LINK:-1}
+      HVS_SEGMENT_S: ${HVS_SEGMENT_S:-0}
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["server-data:/data"]
+
+  edge-1:
+    <<: *worker
+    cpus: 1.0
+    environment:
+      HVS_SERVER: http://server:8000
+      HVS_NODE_ID: edge-1
+      HVS_ZONE: edge
+      HVS_BANDWIDTH_MBPS: "100"
+      HVS_LATENCY_MS: "5"
+
+  edge-2:
+    <<: *worker
+    cpus: 2.0
+    environment:
+      HVS_SERVER: http://server:8000
+      HVS_NODE_ID: edge-2
+      HVS_ZONE: edge
+      HVS_BANDWIDTH_MBPS: "100"
+      HVS_LATENCY_MS: "5"
+
+volumes:
+  server-data:

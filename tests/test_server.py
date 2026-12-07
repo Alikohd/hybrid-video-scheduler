@@ -1,0 +1,108 @@
+import time
+
+import pytest
+from fastapi.testclient import TestClient
+
+from hvs import server, video
+from hvs.operations import DETECT, FRAMES, TRANSCODE
+
+
+def post_job(client, clip, **data):
+    with clip.open("rb") as f:
+        return client.post("/jobs", files={"file": ("clip.mp4", f, "video/mp4")}, data=data)
+
+
+def wait_state(client, job_id, state, timeout_s=5.0):
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        job = client.get(f"/jobs/{job_id}").json()
+        if job["state"] == state:
+            return job
+        time.sleep(0.1)
+    raise AssertionError(f"задание не перешло в {state}: {job['state']}")
+
+
+def test_job_with_operation_goes_through_lifecycle(tmp_path, clip, monkeypatch):
+    monkeypatch.setattr(server, "DATA_DIR", tmp_path / "data")
+    monkeypatch.setattr(server, "STRATEGY", "ect")
+    with TestClient(server.app) as client:
+        assert post_job(client, clip, operation="blur").status_code == 422
+
+        transcode = post_job(client, clip).json()
+        assert transcode["operation"] == TRANSCODE
+        assert transcode["work"] == pytest.approx(transcode["work_mpx"])
+        detect = post_job(client, clip, operation=DETECT, fps="2").json()
+        assert detect["state"] == "QUEUED" and detect["work"] == pytest.approx(2 * detect["duration_s"])
+
+        perf = {TRANSCODE: 50.0, FRAMES: 400.0, DETECT: 20.0}
+        node = {"id": "edge-1", "zone": "edge", "cpus": 1, "perf": perf,
+                "latency_ms": 5, "down_mbps": 100, "up_mbps": 100}
+        assert client.post("/nodes/register", json=node).status_code == 200
+        wait_state(client, detect["id"], "ASSIGNED")
+
+        running = client.post("/nodes/edge-1/next").json()
+        assert running["id"] == transcode["id"] and running["state"] == "RUNNING"
+        client.post(f"/jobs/{transcode['id']}/fail", json={"node_id": "edge-1", "error": "проверка"})
+
+        # после возврата перекодирования в очередь первым на узле выполняется детекция
+        running = client.post("/nodes/edge-1/next").json()
+        assert running["id"] == detect["id"]
+        timings = {"node_id": "edge-1", "transfer_in_s": 0.1, "processing_s": 0.2, "transfer_out_s": 0.0}
+        assert client.post(f"/jobs/{detect['id']}/result", json=timings).status_code == 409  # результата ещё нет
+        r = client.put(f"/jobs/{detect['id']}/output", params={"node_id": "edge-1"}, content=b'{"frames": []}')
+        assert r.status_code == 204
+        assert client.post(f"/jobs/{detect['id']}/result", json=timings).json()["state"] == "DONE"
+
+        updated = client.get("/nodes").json()[0]["perf"]
+        observed = detect["work"] / 0.2
+        assert updated[DETECT] == pytest.approx((perf[DETECT] + observed) / 2)
+        assert updated[TRANSCODE] == perf[TRANSCODE]
+        result = client.get(f"/jobs/{detect['id']}/result")
+        assert result.headers["content-type"].startswith("application/json")
+        assert DETECT in client.get("/stats").json()["processing_estimate_error_by_op"]
+
+
+def test_heartbeat_updates_link_and_keeps_its_history(tmp_path, monkeypatch):
+    monkeypatch.setattr(server, "DATA_DIR", tmp_path / "data")
+    with TestClient(server.app) as client:
+        assert len(client.get("/probe", params={"size": 1000}).content) == 1000
+        assert client.post("/probe", content=b"x" * 1000).status_code == 204
+        node = {"id": "cloud-1", "zone": "cloud", "cpus": 4, "perf": {TRANSCODE: 40.0},
+                "latency_ms": 40, "down_mbps": 100, "up_mbps": 100}
+        client.post("/nodes/register", json=node)
+        assert client.post("/nodes/cloud-1/heartbeat").status_code == 204  # без измерений тоже можно
+        client.post("/nodes/cloud-1/heartbeat", json={"latency_ms": 38.5, "up_mbps": 20.0})
+        cloud = client.get("/nodes").json()[0]
+        assert (cloud["latency_ms"], cloud["down_mbps"], cloud["up_mbps"]) == (38.5, 100, 20.0)
+        history = client.get("/nodes/cloud-1/link").json()
+        assert [h["up_mbps"] for h in history] == [100, 20.0]
+
+
+def test_long_video_is_split_processed_by_segments_and_joined(tmp_path, long_clip, monkeypatch):
+    monkeypatch.setattr(server, "DATA_DIR", tmp_path / "data")
+    monkeypatch.setattr(server, "SEGMENT_S", 2.0)
+    monkeypatch.setattr(server, "SEGMENT_MIN_S", 3.0)
+    with TestClient(server.app) as client:
+        parent = post_job(client, long_clip).json()
+        assert parent["state"] == "SPLIT"
+        node = {"id": "edge-1", "zone": "edge", "cpus": 1, "perf": {TRANSCODE: 50.0},
+                "latency_ms": 5, "down_mbps": 100, "up_mbps": 100}
+        client.post("/nodes/register", json=node)
+        segments = [j for j in client.get("/jobs").json() if j["parent_id"] == parent["id"]]
+        assert [s["segment_index"] for s in segments] == [0, 1, 2]
+
+        for segment in segments:
+            wait_state(client, segment["id"], "ASSIGNED")
+            job = client.post("/nodes/edge-1/next").json()
+            # в качестве результата перекодирования узел возвращает сам сегмент
+            content = client.get(f"/jobs/{job['id']}/input").content
+            client.put(f"/jobs/{job['id']}/output", params={"node_id": "edge-1"}, content=content)
+            client.post(f"/jobs/{job['id']}/result", json={"node_id": "edge-1", "transfer_in_s": 0.1,
+                                                           "processing_s": 0.2, "transfer_out_s": 0.1})
+
+        assert client.get(f"/jobs/{parent['id']}").json()["state"] == "DONE"
+        joined = tmp_path / "joined.mp4"
+        joined.write_bytes(client.get(f"/jobs/{parent['id']}/result").content)
+        assert video.probe(joined).duration_s == pytest.approx(6, abs=0.1)
+        stats = client.get("/stats").json()
+        assert (stats["jobs"], stats["segments"], stats["nodes"]["edge-1"]["jobs"]) == (1, 3, 3)

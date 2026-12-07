@@ -2,6 +2,7 @@
 
     python -m tools.experiment --samples samples108 --out results/heuristics_108 --repeats 3
 
+Вариант — имя стратегии, к которому можно добавить параметры сервера: ect+HVS_ADAPT_LINK=0.
 Прерванную серию можно продолжить той же командой: выполненные прогоны берутся из raw/.
 """
 import argparse
@@ -9,6 +10,7 @@ import csv
 import json
 import os
 import subprocess
+import threading
 import time
 from pathlib import Path
 from statistics import mean, stdev
@@ -37,27 +39,50 @@ def wait_nodes(client: httpx.Client, count: int, timeout_s: float = 120) -> None
     raise TimeoutError("узлы не зарегистрировались")
 
 
-def run_once(strategy: str, files: list[Path], args, log_path: Path) -> dict:
+def variant_env(variant: str) -> dict:
+    strategy, _, extra = variant.partition("+")
+    return {"HVS_STRATEGY": strategy} | dict(kv.split("=", 1) for kv in extra.split(",") if kv)
+
+
+def shape(dev: str, rate: str | None) -> None:
+    # ограничение исходящего канала площадки: так моделируется ухудшение канала до облака
+    cmd = ["tc", "qdisc", "replace", "dev", dev, "root", "tbf", "rate", rate, "burst", "64kb", "latency", "100ms"] \
+        if rate else ["tc", "qdisc", "del", "dev", dev, "root"]
+    subprocess.run(cmd, capture_output=True)
+
+
+def run_once(variant: str, files: list[Path], args, log_path: Path) -> dict:
     compose("down", "-v")
-    compose("up", "-d", env={"HVS_STRATEGY": strategy})
+    compose("up", "-d", env=variant_env(variant))
+    timer = None
     try:
         with httpx.Client(base_url=args.server, timeout=120) as client:
             wait_nodes(client, args.nodes)
             # пакет ставится в очередь целиком и только потом отдаётся планировщику
             client.post("/scheduler/pause").raise_for_status()
-            ids = submit(client, files)
+            ids = submit(client, files, operations=args.operations)
             client.post("/scheduler/resume").raise_for_status()
-            jobs = wait(client, ids, timeout_s=args.timeout, verbose=False)
-            return {"strategy": strategy, "jobs": jobs,
-                    "nodes": client.get("/nodes").json(), "stats": client.get("/stats").json()}
+            if args.shape_after is not None:
+                timer = threading.Timer(args.shape_after, shape, (args.shape_dev, args.shape_rate))
+                timer.start()
+            wait(client, ids, timeout_s=args.timeout, verbose=False)
+            nodes = client.get("/nodes").json()
+            # вместе с поставленными заданиями сохраняются и сегменты длинных видео
+            jobs = client.get("/jobs").json()
+            return {"strategy": variant, "jobs": jobs, "nodes": nodes, "stats": client.get("/stats").json(),
+                    "links": {n["id"]: client.get(f"/nodes/{n['id']}/link").json() for n in nodes}}
     finally:
+        if timer is not None:
+            timer.cancel()
+            shape(args.shape_dev, None)
         logs = subprocess.run(["docker", "compose", "logs", "--no-color"], capture_output=True, text=True)
         log_path.write_text(logs.stdout + logs.stderr)
 
 
 def is_valid(result: dict) -> bool:
     return (all(n["alive"] for n in result["nodes"])
-            and all(j["state"] == "DONE" and j["attempts"] == 1 for j in result["jobs"]))
+            and all(j["state"] == "DONE" for j in result["jobs"])
+            and all(j["attempts"] == 1 for j in result["jobs"] if j["node_id"]))
 
 
 def row(strategy: str, repeat: int, stats: dict) -> dict:
@@ -65,9 +90,14 @@ def row(strategy: str, repeat: int, stats: dict) -> dict:
          "makespan_s": round(stats["makespan_s"], 2),
          "mean_turnaround_s": round(stats["mean_turnaround_s"], 2),
          "estimate_error": round(stats.get("processing_estimate_error", 0), 3)}
+    by_op = stats.get("processing_estimate_error_by_op", {})
+    if len(by_op) > 1:
+        r |= {f"estimate_error_{op}": round(err, 3) for op, err in sorted(by_op.items())}
     for node, n in sorted(stats["nodes"].items()):
         r[f"{node}_jobs"] = n["jobs"]
         r[f"{node}_util"] = round(n["utilization"], 3)
+        if len(by_op) > 1:
+            r |= {f"{node}_{op}": count for op, count in sorted(n.get("jobs_by_op", {}).items())}
     return r
 
 
@@ -91,8 +121,13 @@ def main() -> None:
     parser.add_argument("--samples", type=Path, default=Path("samples"))
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--strategies", nargs="+", default=STRATEGIES)
+    parser.add_argument("--operations", nargs="+", help="операции, чередующиеся по файлам пакета")
     parser.add_argument("--nodes", type=int, default=3, help="сколько узлов дождаться перед постановкой пакета")
     parser.add_argument("--timeout", type=float, default=7200, help="предельная длительность прогона, с")
+    parser.add_argument("--shape-after", type=float, help="через сколько секунд после постановки пакета "
+                                                         "ограничить исходящий канал площадки (нужен tc и root)")
+    parser.add_argument("--shape-rate", default="20mbit", help="пропускная способность после ограничения")
+    parser.add_argument("--shape-dev", default="eth0", help="сетевой интерфейс площадки")
     parser.add_argument("--server", default="http://localhost:8000")
     parser.add_argument("--out", type=Path, default=Path("results"))
     args = parser.parse_args()

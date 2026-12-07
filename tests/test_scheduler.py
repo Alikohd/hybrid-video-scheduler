@@ -2,14 +2,15 @@ import pytest
 
 from hvs import scheduler
 from hvs.models import InvalidTransition, JobState
+from hvs.operations import DETECT, OPERATIONS, TRANSCODE
 from hvs.scheduler import JobView, NodeView
 from hvs.storage import Storage
 
 
 def nodes():
     return [
-        NodeView("cloud-1", "cloud", perf=100, bandwidth_mbps=20, latency_ms=60),
-        NodeView("edge-1", "edge", perf=10, bandwidth_mbps=100, latency_ms=5),
+        NodeView("cloud-1", "cloud", perf={TRANSCODE: 100, DETECT: 60}, latency_ms=60, down_mbps=20, up_mbps=20),
+        NodeView("edge-1", "edge", perf={TRANSCODE: 10, DETECT: 20}, latency_ms=5, down_mbps=100, up_mbps=100),
     ]
 
 
@@ -17,7 +18,41 @@ def test_estimate_accounts_for_transfer_and_processing():
     job = JobView("j", size_bytes=10_000_000, work_mpx=500)
     est = scheduler.estimate(job, nodes()[0])
     assert est.processing_s == pytest.approx(5.0)
-    assert est.transfer_s == pytest.approx(0.12 + (1 + scheduler.OUTPUT_RATIO) * 4.0)
+    assert est.transfer_s == pytest.approx(0.12 + (1 + OPERATIONS[TRANSCODE].output_ratio) * 4.0)
+
+
+def test_estimate_depends_on_operation():
+    # 1080p, 20 с: 1037 Мпикс, при детекции 5 кадров в секунду — 100 кадров, результат почти не передаётся
+    job = JobView("j", size_bytes=20_000_000, work_mpx=1037, operation=DETECT, work=100)
+    est = scheduler.estimate(job, nodes()[1])
+    assert est.processing_s == pytest.approx(100 / 20)
+    assert est.transfer_s == pytest.approx(0.01 + 1.6)
+
+
+def test_operation_aware_ect_keeps_light_detection_near_the_source():
+    job = JobView("j", size_bytes=20_000_000, work_mpx=1037, operation=DETECT, work=100)
+    assert scheduler.EarliestCompletion().choose(job, nodes(), queue_depth=2).id == "edge-1"
+    # модель прошлого семестра считает задание тяжёлым перекодированием и отправляет его в облако
+    assert scheduler.BlindEarliestCompletion().choose(job, nodes(), queue_depth=2).id == "cloud-1"
+
+
+def test_estimate_uses_separate_bandwidth_for_input_and_result():
+    node = NodeView("cloud-1", "cloud", perf={TRANSCODE: 100}, latency_ms=0, down_mbps=80, up_mbps=8)
+    est = scheduler.estimate(JobView("j", size_bytes=10_000_000, work_mpx=500), node)
+    assert est.transfer_s == pytest.approx(1.0 + OPERATIONS[TRANSCODE].output_ratio * 10.0)
+
+
+def test_operation_overhead_is_added_to_processing_but_ignored_by_blind_ect():
+    node = NodeView("edge-1", "edge", perf={TRANSCODE: 10}, latency_ms=0, down_mbps=100, up_mbps=100,
+                    overhead_s={TRANSCODE: 0.3})
+    job = JobView("j", size_bytes=1, work_mpx=20)
+    assert scheduler.estimate(job, node).processing_s == pytest.approx(2.3)
+    assert scheduler.BlindEarliestCompletion().estimate(job, node).processing_s == pytest.approx(2.0)
+
+
+def test_observed_perf_excludes_overhead():
+    assert scheduler.observed_perf(work=20, processing_s=2.3, overhead_s=0.3) == pytest.approx(10)
+    assert scheduler.observed_perf(work=20, processing_s=0.2, overhead_s=0.3) == pytest.approx(1000)
 
 
 def test_ect_sends_heavy_job_to_fast_node_and_light_job_to_near_node():
@@ -49,7 +84,7 @@ def test_least_loaded_respects_queue_depth():
 
 
 def equal_nodes():
-    return [NodeView(f"n{i}", "edge", perf=10, bandwidth_mbps=100, latency_ms=0) for i in (1, 2)]
+    return [NodeView(f"n{i}", "edge", perf={TRANSCODE: 10}, latency_ms=0, down_mbps=100, up_mbps=100) for i in (1, 2)]
 
 
 # задания на 1, 2, 3 и 4 с обработки, порядок в очереди перемешан

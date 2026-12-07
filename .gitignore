@@ -5,3 +5,4 @@ samples*/
 results/**/raw/
 .idea/
 remarks.md
+*.onnx

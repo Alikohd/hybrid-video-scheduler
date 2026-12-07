@@ -14,6 +14,8 @@ services:
     environment:
       HVS_STRATEGY: ${HVS_STRATEGY:-ect}
       HVS_ADAPTIVE: ${HVS_ADAPTIVE:-1}
+      HVS_ADAPT_LINK: ${HVS_ADAPT_LINK:-1}
+      HVS_SEGMENT_S: ${HVS_SEGMENT_S:-0}
     ports: ["8000:8000"]
     volumes: ["server-data:/data"]
 
