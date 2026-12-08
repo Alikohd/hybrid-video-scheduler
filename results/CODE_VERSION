@@ -1,4 +1,4 @@
 3a148ec — прогоны до 01:28 (ect_1_try1-3, ect_blind_1_try1, heft_1_try1-2, max_min_1_try1-2, min_min_1_try1)
 cbffd83 — остальные: повтор запросов агента, повторная выдача задания, ожидание облака 30 с; образ 5dbcf06f1010
-b5b8b91 — утренняя цепочка (segments_few4, segments_one, segments_few2, link5_hybrid_108): доля размера архива кадров 0.18; образ 1deaf0bdc65a, облако bd074ba651dc
+b5b8b91 — утренняя цепочка (segments_few4, segments_one, segments_few2): доля размера архива кадров 0.18; образ 1deaf0bdc65a, облако bd074ba651dc
 d6816be — link5_hybrid_108: гармоническое среднее по 5 последним передачам, прогрев перед пробными передачами 3×8 МБ; образ площадки ac8d3fd35c43, облака db1c5d39aecb
