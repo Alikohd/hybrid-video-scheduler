@@ -1,0 +1,7 @@
+strategy,repeat,makespan_s,mean_turnaround_s,estimate_error,estimate_error_detect_objects,estimate_error_extract_frames,estimate_error_transcode_h264,cloud-1_jobs,cloud-1_util,cloud-1_detect_objects,cloud-1_transcode_h264,edge-1_jobs,edge-1_util,edge-1_detect_objects,edge-1_extract_frames,edge-1_transcode_h264,edge-2_jobs,edge-2_util,edge-2_detect_objects,edge-2_extract_frames,edge-2_transcode_h264,cloud-1_extract_frames
+ect,1,326.68,158.47,0.108,0.044,0.152,0.127,32,0.968,19,13,43,0.954,6,28,9,33,0.995,11,8,14,
+ect+HVS_ADAPT_LINK=0,1,330.38,152.74,0.093,0.051,0.112,0.116,33,0.987,18,15,47,0.879,6,28,13,28,0.962,12,8,8,
+ect,2,365.85,185.51,0.102,0.051,0.126,0.128,32,0.988,19,12,44,0.947,6,26,12,32,0.978,11,9,12,1
+ect+HVS_ADAPT_LINK=0,2,370.34,168.91,0.116,0.045,0.168,0.135,27,0.99,18,9,45,0.864,6,27,12,36,0.924,12,9,15,
+ect,3,383.5,177.7,0.103,0.04,0.129,0.14,28,0.953,19,9,45,0.95,7,27,11,35,0.966,10,9,16,
+ect+HVS_ADAPT_LINK=0,3,339.7,159.19,0.102,0.047,0.117,0.142,32,0.987,20,11,45,0.969,9,28,8,31,0.951,7,7,17,1
