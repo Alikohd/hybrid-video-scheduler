@@ -108,3 +108,34 @@ def test_long_video_is_split_processed_by_segments_and_joined(tmp_path, long_cli
         assert video.probe(joined).duration_s == pytest.approx(6, abs=0.1)
         stats = client.get("/stats").json()
         assert (stats["jobs"], stats["segments"], stats["nodes"]["edge-1"]["jobs"]) == (1, 3, 3)
+
+
+def test_node_gets_next_job_while_holding_one_and_lost_response_is_repeated(tmp_path, clip, monkeypatch):
+    monkeypatch.setattr(server, "DATA_DIR", tmp_path / "data")
+    with TestClient(server.app) as client:
+        node = {"id": "edge-1", "zone": "edge", "cpus": 1, "perf": {TRANSCODE: 50.0},
+                "latency_ms": 5, "down_mbps": 100, "up_mbps": 100}
+        assert client.post("/nodes/register", json=node).json()["pipeline"] is True
+        first, second = (post_job(client, clip).json() for _ in range(2))
+        wait_state(client, second["id"], "ASSIGNED")
+        assert client.post("/nodes/edge-1/next").json()["id"] == first["id"]
+        # ответ потерялся: узел ничего не держит, и ему снова отдаётся то же задание
+        assert client.post("/nodes/edge-1/next").json()["id"] == first["id"]
+        # конвейер: узел уже выполняет первое задание и забирает следующее
+        assert client.post("/nodes/edge-1/next", params={"held": [first["id"]]}).json()["id"] == second["id"]
+
+
+def test_auto_split_cuts_long_video_when_it_shortens_the_queue(tmp_path, long_clip, monkeypatch):
+    monkeypatch.setattr(server, "DATA_DIR", tmp_path / "data")
+    monkeypatch.setattr(server, "SEGMENT_S", 2.0)
+    monkeypatch.setattr(server, "SEGMENT_MIN_S", 3.0)
+    monkeypatch.setattr(server, "SEGMENT_AUTO", True)
+    with TestClient(server.app) as client:
+        for i in range(3):
+            client.post("/nodes/register", json={"id": f"edge-{i}", "zone": "edge", "cpus": 1,
+                                                 "perf": {TRANSCODE: 1.0}, "latency_ms": 5,
+                                                 "down_mbps": 100, "up_mbps": 100})
+        parent = post_job(client, long_clip).json()
+        assert parent["state"] == "QUEUED" and parent["split_pending"] == 1
+        wait_state(client, parent["id"], "SPLIT")
+        assert len([j for j in client.get("/jobs").json() if j["parent_id"] == parent["id"]]) == 3

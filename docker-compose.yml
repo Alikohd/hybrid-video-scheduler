@@ -17,6 +17,9 @@ services:
       HVS_ADAPTIVE: ${HVS_ADAPTIVE:-1}
       HVS_ADAPT_LINK: ${HVS_ADAPT_LINK:-1}
       HVS_SEGMENT_S: ${HVS_SEGMENT_S:-0}
+      HVS_SEGMENT_AUTO: ${HVS_SEGMENT_AUTO:-0}
+      HVS_SPLIT_GAIN: ${HVS_SPLIT_GAIN:-0.05}
+      HVS_PIPELINE: ${HVS_PIPELINE:-1}
     ports: ["8000:8000"]
     volumes: ["server-data:/data"]
 

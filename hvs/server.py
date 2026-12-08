@@ -30,6 +30,12 @@ ADAPT_LINK = os.getenv("HVS_ADAPT_LINK", "1") == "1"
 # длинные видео режутся на сегменты примерно такой длительности, 0 — не резать
 SEGMENT_S = float(os.getenv("HVS_SEGMENT_S", "0"))
 SEGMENT_MIN_S = float(os.getenv("HVS_SEGMENT_MIN_S", str(2 * SEGMENT_S)))
+# решать ли о разбиении по модели стоимости: видео режется, только если это сокращает
+# ожидаемое время обработки очереди больше чем на SPLIT_GAIN
+SEGMENT_AUTO = os.getenv("HVS_SEGMENT_AUTO", "0") == "1"
+SPLIT_GAIN = float(os.getenv("HVS_SPLIT_GAIN", "0.05"))
+# агенты загружают файл следующего задания во время обработки текущего
+PIPELINE = os.getenv("HVS_PIPELINE", "1") == "1"
 TICK_S = 0.5
 PROBE_MAX_BYTES = 16 * 1024 * 1024
 
@@ -60,22 +66,74 @@ app = FastAPI(
 )
 
 
+def backlog(active: list[dict], now: float) -> tuple[float, float]:
+    """Ожидаемое время до освобождения узла и его канала загрузки по назначенным и выполняемым заданиям."""
+    if not PIPELINE:
+        total = 0.0
+        for job in active:
+            left = (job["est_transfer_s"] or 0.0) + (job["est_processing_s"] or 0.0)
+            if job["state"] == JobState.RUNNING.value:
+                left = max(0.0, left - (now - job["started_at"]))
+            total += left
+        return total, 0.0
+    # конвейер узла восстанавливается по моментам выдачи заданий: загрузка начинается при выдаче,
+    # обработка — когда загружен файл и освободился процессор
+    link_free = cpu_free = 0.0
+    running = sorted((j for j in active if j["state"] == JobState.RUNNING.value), key=lambda j: j["started_at"])
+    for job in running + [j for j in active if j["state"] != JobState.RUNNING.value]:
+        start = job["started_at"] if job["state"] == JobState.RUNNING.value else now
+        downloaded = max(link_free, start) + (job["est_download_s"] or 0.0)
+        cpu_free = max(cpu_free, downloaded) + (job["est_processing_s"] or 0.0)
+        link_free = downloaded
+    return max(0.0, cpu_free - now), max(0.0, link_free - now)
+
+
 def node_views(now: float) -> list[scheduler.NodeView]:
     views = []
     for node in db.list_nodes(alive_only=True):
         active = db.active_jobs_of(node["id"])
-        backlog = 0.0
-        for job in active:
-            total = (job["est_transfer_s"] or 0.0) + (job["est_processing_s"] or 0.0)
-            if job["state"] == JobState.RUNNING.value:
-                total = max(0.0, total - (now - job["started_at"]))
-            backlog += total
+        cpu, link = backlog(active, now)
         views.append(scheduler.NodeView(
             id=node["id"], zone=node["zone"], perf=node["perf"], latency_ms=node["latency_ms"],
-            down_mbps=node["down_mbps"], up_mbps=node["up_mbps"], backlog_s=backlog, active_jobs=len(active),
-            overhead_s=node["overhead_s"],
+            down_mbps=node["down_mbps"], up_mbps=node["up_mbps"], backlog_s=cpu, active_jobs=len(active),
+            overhead_s=node["overhead_s"], pipelined=PIPELINE, link_backlog_s=link,
         ))
     return views
+
+
+def job_view(job: dict) -> scheduler.JobView:
+    return scheduler.JobView(job["id"], job["size_bytes"], job["work_mpx"], job["operation"], job["work"])
+
+
+def decide_splits(strategy, queued: list[dict], now: float) -> bool:
+    # видео ставится в очередь целиком, а при первом такте планирования сравнивается ожидаемое время
+    # обработки всей очереди с ним целым и разбитым на сегменты; крупные видео рассматриваются первыми
+    pending = sorted((j for j in queued if j["split_pending"]), key=lambda j: -(j["work"] or 0.0))
+    views = node_views(now)
+    if not pending or not views:
+        return False
+    queue = [job_view(j) for j in queued]
+    changed = False
+    for job in pending:
+        gain = scheduler.split_gain(job_view(job), job["duration_s"], SEGMENT_S, queue, views, strategy)
+        if gain > SPLIT_GAIN:
+            try:
+                split_job(job, Path(job["input_path"]), meta_of(job), note=f"ожидаемый выигрыш {gain:.0%}")
+            except (subprocess.CalledProcessError, video.ProbeError) as e:
+                log.warning("видео %s не разрезано на сегменты: %s", job["id"], e)
+                db.set_fields(job["id"], split_pending=0)
+                continue
+            queue = [j for j in queue if j.id != job["id"]] + [job_view(s) for s in db.segments(job["id"])]
+            changed = True
+        else:
+            db.set_fields(job["id"], split_pending=0)
+            log.info("видео %s не разбивается: ожидаемый выигрыш %.1f %%", job["id"], 100 * gain)
+    return changed
+
+
+def meta_of(job: dict) -> video.VideoMeta:
+    return video.VideoMeta(codec=job["codec"], width=job["width"], height=job["height"], fps=job["fps"],
+                           duration_s=job["duration_s"], bitrate=job["bitrate"])
 
 
 def release(job: dict, reason: str, error: str | None = None) -> dict:
@@ -101,13 +159,15 @@ def schedule_tick(strategy) -> None:
         return
 
     queued = db.list_jobs(JobState.QUEUED)
+    if SEGMENT_AUTO and decide_splits(strategy, queued, now):
+        queued = db.list_jobs(JobState.QUEUED)
     if not queued:
         return
-    jobs = [scheduler.JobView(j["id"], j["size_bytes"], j["work_mpx"], j["operation"], j["work"]) for j in queued]
-    for a in scheduler.plan(jobs, node_views(now), strategy, QUEUE_DEPTH):
+    for a in scheduler.plan([job_view(j) for j in queued], node_views(now), strategy, QUEUE_DEPTH):
         db.transition(
             a.job_id, JobState.ASSIGNED, node_id=a.node_id,
             est_transfer_s=a.estimate.transfer_s, est_processing_s=a.estimate.processing_s,
+            est_download_s=a.estimate.download_s,
             note=f"{strategy.name}: ожидаемое завершение через {a.expected_finish_s:.1f} с",
         )
 
@@ -152,6 +212,9 @@ def create_job(file: UploadFile = File(...),
     except video.ProbeError as e:
         return db.transition(job_id, JobState.FAILED, note="метаданные не извлечены", error=str(e))
     if SEGMENT_S and meta.duration_s > SEGMENT_MIN_S:
+        if SEGMENT_AUTO:
+            return db.transition(job_id, JobState.QUEUED, note="метаданные извлечены, разбиение решит планировщик",
+                                 split_pending=1, **meta_fields(meta, params))
         try:
             return split_job(job, path, meta)
         except (subprocess.CalledProcessError, video.ProbeError) as e:
@@ -165,11 +228,12 @@ def meta_fields(meta: video.VideoMeta, params: dict) -> dict:
             "work": OPERATIONS[params["operation"]].work(meta, params)}
 
 
-def split_job(job: dict, path: Path, meta: video.VideoMeta) -> dict:
+def split_job(job: dict, path: Path, meta: video.VideoMeta, note: str = "") -> dict:
     # сегменты становятся обычными заданиями и распределяются по узлам независимо друг от друга
     parts = segments.split(path, DATA_DIR / "input", job["id"], SEGMENT_S)
     params = job["params"]
-    db.transition(job["id"], JobState.SPLIT, note=f"разбито на {len(parts)} сегментов", **meta_fields(meta, params))
+    db.transition(job["id"], JobState.SPLIT, note=f"разбито на {len(parts)} сегментов" + (f", {note}" if note else ""),
+                  split_pending=0, **meta_fields(meta, params))
     stem = Path(job["filename"]).stem
     for i, (seg_path, seg_meta, offset) in enumerate(parts):
         seg_id = f"{job['id']}-{i:02d}"
@@ -297,8 +361,10 @@ class NodeRegistration(BaseModel):
 
 @app.post("/nodes/register", tags=["Узлы"], summary="Регистрация вычислительного узла")
 def register_node(body: NodeRegistration):
-    return db.register_node(body.id, body.zone, body.cpus, body.perf, body.overhead_s,
+    node = db.register_node(body.id, body.zone, body.cpus, body.perf, body.overhead_s,
                             body.latency_ms, body.down_mbps, body.up_mbps)
+    # режим работы агента задаёт сервер, чтобы модель стоимости совпадала с поведением узлов
+    return node | {"pipeline": PIPELINE}
 
 
 class LinkReport(BaseModel):
@@ -335,10 +401,10 @@ async def probe_upload(request: Request):
 
 
 @app.post("/nodes/{node_id}/next", tags=["Узлы"], summary="Получить следующее назначенное задание")
-def next_job(node_id: str):
+def next_job(node_id: str, held: list[str] = Query([], description="задания, которые узел уже выполняет")):
     if not db.touch_node(node_id):
         raise HTTPException(404, "узел не зарегистрирован")
-    job = db.start_next_job(node_id)
+    job = db.start_next_job(node_id, set(held))
     return job if job else Response(status_code=204)
 
 

@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import queue
 import shutil
 import socket
 import subprocess
@@ -35,6 +36,11 @@ WORK_DIR = Path(tempfile.gettempdir()) / "hvs-worker"
 log = logging.getLogger("hvs.worker")
 detector: Detector
 link = LinkEstimate()
+# задания, полученные узлом и ещё не завершённые; при конвейере их два: одно обрабатывается,
+# файл следующего загружается; без конвейера — одно, и стадии идут строго по очереди
+held: set[str] = set()
+held_lock = threading.Lock()
+depth = 1
 
 
 def cpu_limit() -> float:
@@ -161,8 +167,12 @@ def register(client: httpx.Client, calibration: tuple[dict, dict]) -> None:
             probe_link(client)
             payload = {"id": NODE_ID, "zone": ZONE, "cpus": cpu_limit(), "perf": perf,
                        "overhead_s": overhead} | link.report()
-            client.post("/nodes/register", json=payload).raise_for_status()
-            log.info("узел %s зарегистрирован: %s", NODE_ID, payload)
+            r = client.post("/nodes/register", json=payload)
+            r.raise_for_status()
+            global depth
+            depth = 2 if r.json().get("pipeline") else 1
+            log.info("узел %s зарегистрирован, конвейер %s: %s", NODE_ID, "включён" if depth > 1 else "выключен",
+                     payload)
             return
         except httpx.HTTPError as e:
             log.warning("сервер недоступен (%s), повтор через 2 с", e)
@@ -184,49 +194,102 @@ def heartbeat_loop(calibration: tuple[dict, dict]) -> None:
             time.sleep(HEARTBEAT_S)
 
 
-def run_job(client: httpx.Client, job: dict) -> None:
-    job_id = job["id"]
-    op = OPERATIONS[job["operation"]]
-    src = WORK_DIR / f"{job_id}_in{Path(job['filename']).suffix}"
-    dst = WORK_DIR / f"{job_id}_out{op.suffix}"
-    log.info("задание %s: %s, %s", job_id, job["filename"], op.name)
-    try:
-        started = time.monotonic()
-        retrying(download, client, f"/jobs/{job_id}/input", src)
-        emulate_link(src.stat().st_size, time.monotonic() - started)
-        transfer_in = time.monotonic() - started
-        link.add_download(src.stat().st_size, transfer_in)
+def release_held(job_id: str) -> None:
+    with held_lock:
+        held.discard(job_id)
 
-        started = time.monotonic()
-        process(job, src, dst)
-        processing = time.monotonic() - started
 
-        started = time.monotonic()
-        r = retrying(client.put, f"/jobs/{job_id}/output", params={"node_id": NODE_ID}, content=dst.read_bytes(),
-                     headers={"Content-Type": op.media_type})
-        if r.status_code == 409:
-            log.warning("задание %s уже снято с узла, результат отброшен", job_id)
-            return
-        r.raise_for_status()
-        emulate_link(dst.stat().st_size, time.monotonic() - started)
-        transfer_out = time.monotonic() - started
-        link.add_upload(dst.stat().st_size, transfer_out)
-        r = retrying(client.post, f"/jobs/{job_id}/result",
-                     json={"node_id": NODE_ID, "transfer_in_s": transfer_in,
-                           "processing_s": processing, "transfer_out_s": transfer_out})
-        if r.status_code == 409:
-            log.warning("задание %s уже снято с узла, результат отброшен", job_id)
-            return
-        r.raise_for_status()
-        log.info("задание %s выполнено: передача %.1f с, обработка %.1f с, возврат %.1f с, канал %s",
-                 job_id, transfer_in, processing, transfer_out, link.report())
-    except subprocess.CalledProcessError as e:
-        report_failure(client, job_id, f"ffmpeg: {(e.stderr or '').strip()[-300:]}")
-    except (httpx.HTTPError, OSError, RuntimeError, ValueError) as e:
-        report_failure(client, job_id, str(e))
-    finally:
-        src.unlink(missing_ok=True)
-        dst.unlink(missing_ok=True)
+def fetch_loop(client: httpx.Client, calibration: tuple[dict, dict], ready: queue.Queue) -> None:
+    # первая стадия: получить следующее задание, как только узел может его принять, и загрузить файл
+    while True:
+        with held_lock:
+            busy = sorted(held)
+        if len(busy) >= depth:
+            time.sleep(POLL_S)
+            continue
+        try:
+            r = retrying(client.post, f"/nodes/{NODE_ID}/next", params={"held": busy})
+            if r.status_code == 404:
+                register(client, calibration)
+                continue
+            r.raise_for_status()
+        except httpx.HTTPError as e:
+            log.warning("не удалось получить задание: %s", e)
+            time.sleep(2)
+            continue
+        if r.status_code == 204:
+            time.sleep(POLL_S)
+            continue
+        job = r.json()
+        with held_lock:
+            held.add(job["id"])
+        src = WORK_DIR / f"{job['id']}_in{Path(job['filename']).suffix}"
+        log.info("задание %s: %s, %s", job["id"], job["filename"], job["operation"])
+        try:
+            started = time.monotonic()
+            retrying(download, client, f"/jobs/{job['id']}/input", src)
+            emulate_link(src.stat().st_size, time.monotonic() - started)
+            transfer_in = time.monotonic() - started
+            link.add_download(src.stat().st_size, transfer_in)
+        except (httpx.HTTPError, OSError) as e:
+            src.unlink(missing_ok=True)
+            report_failure(client, job["id"], str(e))
+            continue
+        ready.put((job, src, transfer_in))
+
+
+def process_loop(client: httpx.Client, ready: queue.Queue, done: queue.Queue) -> None:
+    # вторая стадия: обработка; пока она идёт, первая стадия уже загружает следующее задание
+    while True:
+        job, src, transfer_in = ready.get()
+        dst = WORK_DIR / f"{job['id']}_out{OPERATIONS[job['operation']].suffix}"
+        try:
+            started = time.monotonic()
+            process(job, src, dst)
+            processing = time.monotonic() - started
+        except subprocess.CalledProcessError as e:
+            dst.unlink(missing_ok=True)
+            report_failure(client, job["id"], f"ffmpeg: {(e.stderr or '').strip()[-300:]}")
+            continue
+        except (OSError, RuntimeError, ValueError) as e:
+            dst.unlink(missing_ok=True)
+            report_failure(client, job["id"], str(e))
+            continue
+        finally:
+            src.unlink(missing_ok=True)
+        done.put((job, dst, transfer_in, processing))
+
+
+def upload_loop(client: httpx.Client, done: queue.Queue) -> None:
+    # третья стадия: возврат результата и завершение задания
+    while True:
+        job, dst, transfer_in, processing = done.get()
+        job_id = job["id"]
+        try:
+            started = time.monotonic()
+            r = retrying(client.put, f"/jobs/{job_id}/output", params={"node_id": NODE_ID},
+                         content=dst.read_bytes(), headers={"Content-Type": OPERATIONS[job["operation"]].media_type})
+            if r.status_code in (404, 409):
+                log.warning("задание %s уже снято с узла, результат отброшен", job_id)
+                continue
+            r.raise_for_status()
+            emulate_link(dst.stat().st_size, time.monotonic() - started)
+            transfer_out = time.monotonic() - started
+            link.add_upload(dst.stat().st_size, transfer_out)
+            r = retrying(client.post, f"/jobs/{job_id}/result",
+                         json={"node_id": NODE_ID, "transfer_in_s": transfer_in,
+                               "processing_s": processing, "transfer_out_s": transfer_out})
+            if r.status_code in (404, 409):
+                log.warning("задание %s уже снято с узла, результат отброшен", job_id)
+                continue
+            r.raise_for_status()
+            log.info("задание %s выполнено: передача %.1f с, обработка %.1f с, возврат %.1f с, канал %s",
+                     job_id, transfer_in, processing, transfer_out, link.report())
+        except (httpx.HTTPError, OSError) as e:
+            report_failure(client, job_id, str(e))
+        finally:
+            dst.unlink(missing_ok=True)
+            release_held(job_id)
 
 
 def report_failure(client: httpx.Client, job_id: str, error: str) -> None:
@@ -235,6 +298,7 @@ def report_failure(client: httpx.Client, job_id: str, error: str) -> None:
         client.post(f"/jobs/{job_id}/fail", json={"node_id": NODE_ID, "error": error})
     except httpx.HTTPError as e:
         log.error("не удалось сообщить об ошибке: %s", e)
+    release_held(job_id)
 
 
 def main() -> None:
@@ -246,24 +310,14 @@ def main() -> None:
     calibration = calibrate()
     log.info("калибровка при %.2g ядра: производительность %s, затраты на запуск %s", cpu_limit(),
              *({k: round(v, 2) for k, v in d.items()} for d in calibration))
-    with httpx.Client(base_url=SERVER, timeout=120) as client:
-        register(client, calibration)
-        threading.Thread(target=heartbeat_loop, args=(calibration,), daemon=True).start()
-        while True:
-            try:
-                r = retrying(client.post, f"/nodes/{NODE_ID}/next")
-                if r.status_code == 404:
-                    register(client, calibration)
-                    continue
-                r.raise_for_status()
-            except httpx.HTTPError as e:
-                log.warning("не удалось получить задание: %s", e)
-                time.sleep(2)
-                continue
-            if r.status_code == 204:
-                time.sleep(POLL_S)
-            else:
-                run_job(client, r.json())
+    # у каждой стадии своё соединение: запросы одной стадии не ждут окончания передачи файла другой
+    clients = [httpx.Client(base_url=SERVER, timeout=120) for _ in range(3)]
+    register(clients[0], calibration)
+    threading.Thread(target=heartbeat_loop, args=(calibration,), daemon=True).start()
+    ready, done = queue.Queue(maxsize=1), queue.Queue(maxsize=1)
+    threading.Thread(target=fetch_loop, args=(clients[0], calibration, ready), daemon=True).start()
+    threading.Thread(target=upload_loop, args=(clients[2], done), daemon=True).start()
+    process_loop(clients[1], ready, done)
 
 
 if __name__ == "__main__":

@@ -18,6 +18,9 @@ services:
       HVS_ADAPTIVE: ${HVS_ADAPTIVE:-1}
       HVS_ADAPT_LINK: ${HVS_ADAPT_LINK:-1}
       HVS_SEGMENT_S: ${HVS_SEGMENT_S:-0}
+      HVS_SEGMENT_AUTO: ${HVS_SEGMENT_AUTO:-0}
+      HVS_SPLIT_GAIN: ${HVS_SPLIT_GAIN:-0.05}
+      HVS_PIPELINE: ${HVS_PIPELINE:-1}
       # реальный канал до облака иногда замирает на несколько секунд
       HVS_HEARTBEAT_TIMEOUT_S: "30"
     ports: ["127.0.0.1:8000:8000"]

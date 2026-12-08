@@ -127,3 +127,38 @@ def test_lifecycle_rejects_invalid_transition(tmp_path):
     job = db.start_next_job("edge-1")
     assert job["state"] == "RUNNING" and job["attempts"] == 1
     assert [e["to_state"] for e in db.events("j1")] == ["CREATED", "QUEUED", "ASSIGNED", "RUNNING"]
+
+
+def test_pipelined_node_overlaps_download_with_processing():
+    node = NodeView("cloud-1", "cloud", perf={TRANSCODE: 100}, latency_ms=0, down_mbps=80, up_mbps=80,
+                    backlog_s=10.0, link_backlog_s=0.0)
+    job = JobView("j", size_bytes=10_000_000, work_mpx=500)  # загрузка 1 с, обработка 5 с
+    est = scheduler.estimate(job, node)
+    assert est.download_s == pytest.approx(1.0)
+    # без конвейера загрузка ждёт освобождения узла, с конвейером идёт во время обработки предыдущего задания
+    assert scheduler.completion(est, node) == pytest.approx(10 + est.total_s)
+    pipelined = NodeView(**{**node.__dict__, "pipelined": True})
+    assert scheduler.completion(est, pipelined) == pytest.approx(10 + 5 + est.upload_s)
+    scheduler.reserve(est, pipelined)
+    assert (pipelined.backlog_s, pipelined.link_backlog_s) == (pytest.approx(15), pytest.approx(1))
+
+
+def test_single_long_video_is_worth_splitting_but_large_batch_is_not():
+    views = [
+        NodeView("cloud-1", "cloud", perf={TRANSCODE: 120}, latency_ms=50, down_mbps=200, up_mbps=200, pipelined=True),
+        NodeView("edge-1", "edge", perf={TRANSCODE: 13}, latency_ms=5, down_mbps=100, up_mbps=100, pipelined=True),
+        NodeView("edge-2", "edge", perf={TRANSCODE: 28}, latency_ms=5, down_mbps=100, up_mbps=100, pipelined=True),
+    ]
+    long = JobView("long", size_bytes=120_000_000, work_mpx=6220)  # 1080p, 120 с
+    strategy = scheduler.EarliestCompletion()
+    assert scheduler.split_gain(long, 120, 10, [long], views, strategy) > 0.2
+    # в начале большой очереди длинное видео узлы успевают уравновесить короткими заданиями,
+    # а в конце оно задержало бы весь пакет
+    short = [JobView(f"s{i}", size_bytes=10_000_000, work_mpx=518) for i in range(60)]
+    assert scheduler.split_gain(long, 120, 10, [long] + short, views, strategy) < 0.05
+    assert scheduler.split_gain(long, 120, 10, short + [long], views, strategy) > 0.05
+
+
+def test_segment_views_divide_job_evenly():
+    parts = scheduler.segment_views(JobView("j", 100, 60.0, DETECT, 30.0), duration_s=60, segment_s=10)
+    assert len(parts) == 6 and sum(p.work for p in parts) == pytest.approx(30)

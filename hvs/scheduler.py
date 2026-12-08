@@ -12,9 +12,12 @@ class NodeView:
     latency_ms: float
     down_mbps: float  # канал с сервера на узел: исходные файлы
     up_mbps: float  # канал с узла на сервер: результаты
-    backlog_s: float = 0.0
+    backlog_s: float = 0.0  # ожидаемое время до освобождения узла (при конвейере — его процессора)
     active_jobs: int = 0
     overhead_s: dict[str, float] = field(default_factory=dict)  # постоянные затраты на запуск операции
+    # агент загружает файл следующего задания, пока обрабатывает текущее
+    pipelined: bool = False
+    link_backlog_s: float = 0.0  # ожидаемое время до окончания уже начатых загрузок
 
 
 @dataclass(frozen=True)
@@ -32,12 +35,17 @@ class JobView:
 
 @dataclass(frozen=True)
 class Estimate:
-    transfer_s: float
+    transfer_s: float  # загрузка исходного файла и возврат результата
     processing_s: float
+    download_s: float = 0.0  # часть transfer_s, приходящаяся на загрузку исходного файла
 
     @property
     def total_s(self) -> float:
         return self.transfer_s + self.processing_s
+
+    @property
+    def upload_s(self) -> float:
+        return self.transfer_s - self.download_s
 
 
 @dataclass(frozen=True)
@@ -51,9 +59,28 @@ class Assignment:
 def estimate(job: JobView, node: NodeView) -> Estimate:
     bits_in = job.size_bytes * 8
     bits_out = OPERATIONS[job.operation].output_ratio * bits_in
-    transfer = 2 * node.latency_ms / 1000 + bits_in / (node.down_mbps * 1e6) + bits_out / (node.up_mbps * 1e6)
+    download = 2 * node.latency_ms / 1000 + bits_in / (node.down_mbps * 1e6)
     processing = node.overhead_s.get(job.operation, 0.0) + job.volume / node.perf[job.operation]
-    return Estimate(transfer_s=transfer, processing_s=processing)
+    return Estimate(transfer_s=download + bits_out / (node.up_mbps * 1e6), processing_s=processing,
+                    download_s=download)
+
+
+def completion(est: Estimate, node: NodeView) -> float:
+    if node.pipelined:
+        # загрузка идёт параллельно с обработкой предыдущего задания, обработка начинается,
+        # когда освободился процессор и загружен файл; возврат результата не задерживает следующее задание
+        downloaded = node.link_backlog_s + est.download_s
+        return max(node.backlog_s, downloaded) + est.processing_s + est.upload_s
+    return node.backlog_s + est.total_s
+
+
+def reserve(est: Estimate, node: NodeView) -> None:
+    if node.pipelined:
+        downloaded = node.link_backlog_s + est.download_s
+        node.backlog_s = max(node.backlog_s, downloaded) + est.processing_s
+        node.link_backlog_s = downloaded
+    else:
+        node.backlog_s += est.total_s
 
 
 class Strategy:
@@ -63,7 +90,7 @@ class Strategy:
         return estimate(job, node)
 
     def completion_time(self, job: JobView, node: NodeView) -> float:
-        return node.backlog_s + self.estimate(job, node).total_s
+        return completion(self.estimate(job, node), node)
 
     def best_node(self, job: JobView, nodes: list[NodeView]) -> NodeView | None:
         return min(nodes, key=lambda n: (self.completion_time(job, n), n.id), default=None)
@@ -166,10 +193,32 @@ def plan(jobs: list[JobView], nodes: list[NodeView], strategy, queue_depth: int)
             continue
         est = strategy.estimate(job, node)
         if strategy.static or node.active_jobs < queue_depth:
-            result.append(Assignment(job.id, node.id, est, node.backlog_s + est.total_s))
+            result.append(Assignment(job.id, node.id, est, completion(est, node)))
             node.active_jobs += 1
-        node.backlog_s += est.total_s
+        reserve(est, node)
     return result
+
+
+def expected_makespan(jobs: list[JobView], nodes: list[NodeView], strategy) -> float:
+    # распределение всей очереди без ограничения очереди узлов: оценка, когда закончится обработка
+    ends = [a.expected_finish_s for a in plan(jobs, nodes, strategy, queue_depth=len(jobs) + 1)]
+    return max(ends + [n.backlog_s for n in nodes], default=0.0)
+
+
+def segment_views(job: JobView, duration_s: float, segment_s: float) -> list[JobView]:
+    # сегменты до фактического разбиения: равные части по длительности, размеру и объёму работы
+    k = max(2, round(duration_s / segment_s))
+    return [JobView(f"{job.id}-{i:02d}", job.size_bytes // k, job.work_mpx / k, job.operation,
+                    None if job.work is None else job.work / k) for i in range(k)]
+
+
+def split_gain(job: JobView, duration_s: float, segment_s: float, queue: list[JobView], nodes: list[NodeView],
+               strategy) -> float:
+    """Относительное сокращение ожидаемого времени обработки очереди, если разбить задание на сегменты."""
+    whole = expected_makespan(queue, nodes, strategy)
+    rest = [j for j in queue if j.id != job.id]
+    split = expected_makespan(rest + segment_views(job, duration_s, segment_s), nodes, strategy)
+    return 1 - split / whole if whole > 0 else 0.0
 
 
 def observed_perf(work: float, processing_s: float, overhead_s: float) -> float:

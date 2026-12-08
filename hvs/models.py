@@ -14,7 +14,7 @@ class JobState(str, Enum):
 TRANSITIONS: dict[JobState, set[JobState]] = {
     JobState.CREATED: {JobState.QUEUED, JobState.SPLIT, JobState.FAILED},
     JobState.SPLIT: {JobState.DONE, JobState.FAILED},
-    JobState.QUEUED: {JobState.ASSIGNED},
+    JobState.QUEUED: {JobState.ASSIGNED, JobState.SPLIT},
     JobState.ASSIGNED: {JobState.RUNNING, JobState.QUEUED},
     JobState.RUNNING: {JobState.DONE, JobState.QUEUED, JobState.FAILED},
     JobState.DONE: set(),

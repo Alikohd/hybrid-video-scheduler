@@ -33,14 +33,19 @@ def summarize(jobs: list[dict], nodes: list[dict], start: float | None = None) -
             result["processing_estimate_error_by_op"] = {op: mean(errs) for op, errs in errors.items()}
 
     per_node = {n["id"]: {"zone": n["zone"], "perf_initial": n["perf_initial"], "perf": n["perf"],
-                          "jobs": 0, "jobs_by_op": {}, "work_mpx": 0.0, "busy_s": 0.0} for n in nodes}
+                          "jobs": 0, "jobs_by_op": {}, "work_mpx": 0.0, "busy_s": 0.0, "processing_s": 0.0}
+                for n in nodes}
     for job in executed:
         stats = per_node[job["node_id"]]
         stats["jobs"] += 1
         stats["jobs_by_op"][job["operation"]] = stats["jobs_by_op"].get(job["operation"], 0) + 1
         stats["work_mpx"] += job["work_mpx"]
         stats["busy_s"] += job["transfer_in_s"] + job["processing_s"] + job["transfer_out_s"]
+        stats["processing_s"] += job["processing_s"]
     for stats in per_node.values():
+        # при конвейерной загрузке передача и обработка перекрываются, поэтому загрузка узла по передачам
+        # и обработке может превышать 1; загрузка процессора считается только по обработке
         stats["utilization"] = stats["busy_s"] / makespan if makespan else 0.0
+        stats["cpu_utilization"] = stats["processing_s"] / makespan if makespan else 0.0
     result["nodes"] = per_node
     return result

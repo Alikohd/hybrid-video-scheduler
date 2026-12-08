@@ -46,10 +46,12 @@ CREATE TABLE IF NOT EXISTS jobs (
     attempts INTEGER NOT NULL DEFAULT 0,
     est_transfer_s REAL,
     est_processing_s REAL,
+    est_download_s REAL,
     transfer_in_s REAL,
     processing_s REAL,
     transfer_out_s REAL,
     error TEXT,
+    split_pending INTEGER NOT NULL DEFAULT 0,
     created_at REAL NOT NULL,
     queued_at REAL,
     assigned_at REAL,
@@ -129,6 +131,12 @@ class Storage:
         rows = self._query("SELECT * FROM jobs WHERE parent_id = ? ORDER BY segment_index", (parent_id,))
         return [_job(r) for r in rows]
 
+    def set_fields(self, job_id: str, **fields) -> None:
+        # поля, не связанные со сменой состояния
+        with self._lock:
+            assignments = ", ".join(f"{name} = ?" for name in fields)
+            self._conn.execute(f"UPDATE jobs SET {assignments} WHERE id = ?", (*fields.values(), job_id))
+
     def get_job(self, job_id: str) -> dict | None:
         rows = self._query("SELECT * FROM jobs WHERE id = ?", (job_id,))
         return _job(rows[0]) if rows else None
@@ -157,14 +165,15 @@ class Storage:
             self._log(job_id, now, current, to, fields.get("node_id", job["node_id"]), note)
             return self.get_job(job_id)
 
-    def start_next_job(self, node_id: str) -> dict | None:
+    def start_next_job(self, node_id: str, held: set[str] = frozenset()) -> dict | None:
         with self._lock:
-            # узел выполняет задания по одному: если он просит следующее, ещё выполняя задание,
+            # held — задания, которые узел уже получил и выполняет; если за ним числится ещё одно,
             # значит ответ на прошлый запрос потерялся в сети, и узлу отдаётся то же задание
-            running = self._query("SELECT id FROM jobs WHERE node_id = ? AND state = ? LIMIT 1",
+            running = self._query("SELECT id FROM jobs WHERE node_id = ? AND state = ? ORDER BY started_at",
                                   (node_id, JobState.RUNNING.value))
-            if running:
-                return self.get_job(running[0]["id"])
+            lost = [r["id"] for r in running if r["id"] not in held]
+            if lost:
+                return self.get_job(lost[0])
             rows = self._query(
                 "SELECT id, attempts FROM jobs WHERE node_id = ? AND state = ? ORDER BY assigned_at LIMIT 1",
                 (node_id, JobState.ASSIGNED.value),
