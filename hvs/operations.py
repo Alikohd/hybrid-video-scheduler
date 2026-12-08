@@ -28,7 +28,7 @@ OPERATIONS = {op.name: op for op in (
     # перекодирование и извлечение кадров требуют декодирования каждого кадра,
     # поэтому их объём работы пропорционален числу пикселей видео
     Operation(TRANSCODE, output_ratio=1.2, suffix=".mp4", media_type="video/mp4"),
-    Operation(FRAMES, output_ratio=0.3, suffix=".zip", media_type="application/zip", default_fps=1),
+    Operation(FRAMES, output_ratio=0.18, suffix=".zip", media_type="application/zip", default_fps=1),
     # детекция обрабатывает выбранные кадры, приведённые к размеру входа модели
     Operation(DETECT, output_ratio=0.0, suffix=".json", media_type="application/json",
               default_fps=5, per_frame=True),
