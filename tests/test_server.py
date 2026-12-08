@@ -139,3 +139,26 @@ def test_auto_split_cuts_long_video_when_it_shortens_the_queue(tmp_path, long_cl
         assert parent["state"] == "QUEUED" and parent["split_pending"] == 1
         wait_state(client, parent["id"], "SPLIT")
         assert len([j for j in client.get("/jobs").json() if j["parent_id"] == parent["id"]]) == 3
+
+
+def test_auto_split_keeps_video_whole_and_drops_cut_segments(tmp_path, long_clip, monkeypatch):
+    monkeypatch.setattr(server, "DATA_DIR", tmp_path / "data")
+    monkeypatch.setattr(server, "SEGMENT_S", 2.0)
+    monkeypatch.setattr(server, "SEGMENT_MIN_S", 3.0)
+    monkeypatch.setattr(server, "SEGMENT_AUTO", True)
+    monkeypatch.setattr(server, "SPLIT_GAIN", 0.99)
+    with TestClient(server.app) as client:
+        client.post("/nodes/register", json={"id": "edge-0", "zone": "edge", "cpus": 1, "perf": {TRANSCODE: 1.0},
+                                             "latency_ms": 5, "down_mbps": 100, "up_mbps": 100})
+        parent = post_job(client, long_clip).json()
+        assert wait_state(client, parent["id"], "ASSIGNED")["split_pending"] == 0
+        assert not list((tmp_path / "data" / "input").glob(f"{parent['id']}_seg_*"))
+
+
+def test_prefetched_job_is_processed_after_the_previous_one(monkeypatch):
+    monkeypatch.setattr(server, "PIPELINE", True)
+    held = {"state": "RUNNING", "started_at": 60.0, "est_download_s": 1.0, "est_processing_s": 20.0}
+    # файл загружен давно, но обрабатываться он начал, только когда процессор освободился в момент 98 с
+    cpu, link = server.backlog([held], 100.0, cpu_released=98.0)
+    assert (cpu, link) == (pytest.approx(18.0), 0.0)
+    assert server.backlog([held], 100.0)[0] == 0.0

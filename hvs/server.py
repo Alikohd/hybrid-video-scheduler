@@ -44,6 +44,7 @@ db: Storage
 paused = False
 released_at: float | None = None
 merge_lock = threading.Lock()
+precut: dict[str, list] = {}  # сегменты видео, решение о разбиении которых ещё не принято
 
 
 @asynccontextmanager
@@ -66,7 +67,7 @@ app = FastAPI(
 )
 
 
-def backlog(active: list[dict], now: float) -> tuple[float, float]:
+def backlog(active: list[dict], now: float, cpu_released: float = 0.0) -> tuple[float, float]:
     """Ожидаемое время до освобождения узла и его канала загрузки по назначенным и выполняемым заданиям."""
     if not PIPELINE:
         total = 0.0
@@ -77,8 +78,9 @@ def backlog(active: list[dict], now: float) -> tuple[float, float]:
             total += left
         return total, 0.0
     # конвейер узла восстанавливается по моментам выдачи заданий: загрузка начинается при выдаче,
-    # обработка — когда загружен файл и освободился процессор
-    link_free = cpu_free = 0.0
+    # обработка — когда загружен файл и освободился процессор; задание, загруженное заранее, начинает
+    # обрабатываться только после окончания обработки предыдущего (cpu_released)
+    link_free, cpu_free = 0.0, cpu_released
     running = sorted((j for j in active if j["state"] == JobState.RUNNING.value), key=lambda j: j["started_at"])
     for job in running + [j for j in active if j["state"] != JobState.RUNNING.value]:
         start = job["started_at"] if job["state"] == JobState.RUNNING.value else now
@@ -92,7 +94,7 @@ def node_views(now: float) -> list[scheduler.NodeView]:
     views = []
     for node in db.list_nodes(alive_only=True):
         active = db.active_jobs_of(node["id"])
-        cpu, link = backlog(active, now)
+        cpu, link = backlog(active, now, db.cpu_released_at(node["id"]) if PIPELINE else 0.0)
         views.append(scheduler.NodeView(
             id=node["id"], zone=node["zone"], perf=node["perf"], latency_ms=node["latency_ms"],
             down_mbps=node["down_mbps"], up_mbps=node["up_mbps"], backlog_s=cpu, active_jobs=len(active),
@@ -118,7 +120,8 @@ def decide_splits(strategy, queued: list[dict], now: float) -> bool:
         gain = scheduler.split_gain(job_view(job), job["duration_s"], SEGMENT_S, queue, views, strategy)
         if gain > SPLIT_GAIN:
             try:
-                split_job(job, Path(job["input_path"]), meta_of(job), note=f"ожидаемый выигрыш {gain:.0%}")
+                split_job(job, Path(job["input_path"]), meta_of(job), note=f"ожидаемый выигрыш {gain:.0%}",
+                          parts=precut.pop(job["id"], None))
             except (subprocess.CalledProcessError, video.ProbeError) as e:
                 log.warning("видео %s не разрезано на сегменты: %s", job["id"], e)
                 db.set_fields(job["id"], split_pending=0)
@@ -127,6 +130,8 @@ def decide_splits(strategy, queued: list[dict], now: float) -> bool:
             changed = True
         else:
             db.set_fields(job["id"], split_pending=0)
+            for path, _, _ in precut.pop(job["id"], []):
+                path.unlink(missing_ok=True)
             log.info("видео %s не разбивается: ожидаемый выигрыш %.1f %%", job["id"], 100 * gain)
     return changed
 
@@ -212,11 +217,13 @@ def create_job(file: UploadFile = File(...),
     except video.ProbeError as e:
         return db.transition(job_id, JobState.FAILED, note="метаданные не извлечены", error=str(e))
     if SEGMENT_S and meta.duration_s > SEGMENT_MIN_S:
-        if SEGMENT_AUTO:
+        try:
+            if not SEGMENT_AUTO:
+                return split_job(job, path, meta)
+            # видео режется сразу, пока ждёт в очереди, а использовать ли сегменты, решает планировщик
+            precut[job_id] = segments.split(path, DATA_DIR / "input", job_id, SEGMENT_S)
             return db.transition(job_id, JobState.QUEUED, note="метаданные извлечены, разбиение решит планировщик",
                                  split_pending=1, **meta_fields(meta, params))
-        try:
-            return split_job(job, path, meta)
         except (subprocess.CalledProcessError, video.ProbeError) as e:
             log.warning("видео %s не разрезано на сегменты: %s", job_id, e)
     return db.transition(job_id, JobState.QUEUED, note="метаданные извлечены", **meta_fields(meta, params))
@@ -228,9 +235,9 @@ def meta_fields(meta: video.VideoMeta, params: dict) -> dict:
             "work": OPERATIONS[params["operation"]].work(meta, params)}
 
 
-def split_job(job: dict, path: Path, meta: video.VideoMeta, note: str = "") -> dict:
+def split_job(job: dict, path: Path, meta: video.VideoMeta, note: str = "", parts: list | None = None) -> dict:
     # сегменты становятся обычными заданиями и распределяются по узлам независимо друг от друга
-    parts = segments.split(path, DATA_DIR / "input", job["id"], SEGMENT_S)
+    parts = parts or segments.split(path, DATA_DIR / "input", job["id"], SEGMENT_S)
     params = job["params"]
     db.transition(job["id"], JobState.SPLIT, note=f"разбито на {len(parts)} сегментов" + (f", {note}" if note else ""),
                   split_pending=0, **meta_fields(meta, params))

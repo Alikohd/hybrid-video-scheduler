@@ -186,6 +186,13 @@ class Storage:
         rows = self._query("SELECT * FROM events WHERE job_id = ? ORDER BY id", (job_id,))
         return [dict(r) for r in rows]
 
+    def cpu_released_at(self, node_id: str) -> float:
+        # окончание обработки последнего выполненного узлом задания: его результат после этого ещё
+        # передаётся, но процессор уже занят следующим заданием
+        rows = self._query("SELECT MAX(finished_at - COALESCE(transfer_out_s, 0)) AS t FROM jobs"
+                           " WHERE node_id = ? AND state = ?", (node_id, JobState.DONE.value))
+        return rows[0]["t"] or 0.0
+
     def active_jobs_of(self, node_id: str) -> list[dict]:
         rows = self._query(
             f"SELECT * FROM jobs WHERE node_id = ? AND state IN ({', '.join('?' * len(ACTIVE_STATES))})",
