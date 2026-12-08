@@ -28,7 +28,8 @@ LATENCY_MS = float(os.getenv("HVS_LATENCY_MS", "0"))
 DETECT_MODEL = Path(os.getenv("HVS_DETECT_MODEL", "/models/yolox_s.onnx"))
 HEARTBEAT_S = 2.0
 POLL_S = 0.3
-PROBE_BYTES = 4 * 1024 * 1024
+PROBE_BYTES = 8 * 1024 * 1024
+PROBE_COUNT = 3
 WORK_DIR = Path(tempfile.gettempdir()) / "hvs-worker"
 
 log = logging.getLogger("hvs.worker")
@@ -81,15 +82,22 @@ def probe_link(client: httpx.Client) -> None:
         client.get("/probe", params={"size": 0}).raise_for_status()
         emulate_link(0, time.monotonic() - started)
         link.add_rtt(time.monotonic() - started)
-    started = time.monotonic()
-    r = client.get("/probe", params={"size": PROBE_BYTES})
-    r.raise_for_status()
-    emulate_link(len(r.content), time.monotonic() - started)
-    link.add_download(len(r.content), time.monotonic() - started)
-    started = time.monotonic()
-    client.post("/probe", content=os.urandom(PROBE_BYTES)).raise_for_status()
-    emulate_link(PROBE_BYTES, time.monotonic() - started)
-    link.add_upload(PROBE_BYTES, time.monotonic() - started)
+    # первая передача после простоя соединения идёт с медленным стартом TCP и занижает скорость
+    # в несколько раз, поэтому она только прогревает соединение и в оценку не входит
+    for i in range(PROBE_COUNT + 1):
+        started = time.monotonic()
+        r = client.get("/probe", params={"size": PROBE_BYTES})
+        r.raise_for_status()
+        emulate_link(len(r.content), time.monotonic() - started)
+        if i:
+            link.add_download(len(r.content), time.monotonic() - started)
+    payload = os.urandom(PROBE_BYTES)
+    for i in range(PROBE_COUNT + 1):
+        started = time.monotonic()
+        client.post("/probe", content=payload).raise_for_status()
+        emulate_link(PROBE_BYTES, time.monotonic() - started)
+        if i:
+            link.add_upload(PROBE_BYTES, time.monotonic() - started)
 
 
 def extract_frames(src: Path, dst: Path, fps: float) -> None:

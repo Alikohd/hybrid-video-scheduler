@@ -1,6 +1,6 @@
 import pytest
 
-from hvs.link import MIN_SAMPLE_BYTES, RTT_WINDOW, LinkEstimate
+from hvs.link import MIN_SAMPLE_BYTES, RATE_WINDOW, RTT_WINDOW, LinkEstimate
 
 
 def test_latency_is_minimum_of_recent_samples():
@@ -13,11 +13,22 @@ def test_latency_is_minimum_of_recent_samples():
     assert link.latency_ms == pytest.approx(50)  # старые замеры вытеснены
 
 
-def test_bandwidth_is_smoothed():
-    link = LinkEstimate(alpha=0.5)
+def test_bandwidth_is_harmonic_mean_of_recent_transfers():
+    link = LinkEstimate()
     link.add_upload(10_000_000, 1.0)
     link.add_upload(10_000_000, 0.5)
-    assert link.up_mbps == pytest.approx((80 + 160) / 2)
+    assert link.up_mbps == pytest.approx(2 / (1 / 80 + 1 / 160))
+    for _ in range(RATE_WINDOW):
+        link.add_upload(10_000_000, 2.0)
+    assert link.up_mbps == pytest.approx(40)  # старые передачи вытеснены
+
+
+def test_bandwidth_drop_is_seen_after_first_slow_transfer():
+    link = LinkEstimate()
+    for _ in range(RATE_WINDOW):
+        link.add_download(10_000_000, 0.4)  # 200 Мбит/с
+    link.add_download(10_000_000, 16.0)  # 5 Мбит/с
+    assert link.down_mbps < 25
 
 
 def test_bandwidth_excludes_latency_from_transfer_time():
