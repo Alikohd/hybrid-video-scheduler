@@ -1,0 +1,7 @@
+strategy,repeat,makespan_s,mean_turnaround_s,estimate_error,cloud-1_jobs,cloud-1_util,edge-1_jobs,edge-1_util,edge-2_jobs,edge-2_util
+ect,1,94.22,94.22,0.001,1,0.992,0,0.0,0,0.0
+ect+HVS_SEGMENT_S=10,1,141.62,141.62,0.069,4,0.987,3,0.735,5,0.659
+ect,2,217.71,217.71,0.177,0,0.0,0,0.0,1,0.998
+ect+HVS_SEGMENT_S=10,2,52.77,52.77,0.041,9,0.95,1,0.645,2,0.687
+ect,3,63.93,63.93,0.004,1,0.993,0,0.0,0,0.0
+ect+HVS_SEGMENT_S=10,3,50.21,50.21,0.028,9,0.954,1,0.68,2,0.713
