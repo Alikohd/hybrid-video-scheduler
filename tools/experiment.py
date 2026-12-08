@@ -160,7 +160,8 @@ def main() -> None:
                 if is_valid(result):
                     break
                 print(f"прогон {name} недействителен (сбой узла), повтор", flush=True)
-            if result is None:
+            if result is None or not is_valid(result):
+                print(f"прогон {strategy}_{repeat} пропущен: нет действительной попытки", flush=True)
                 continue
             rows.append(row(strategy, repeat, result["stats"]))
             save_summary(args.out / "summary.csv", rows)
