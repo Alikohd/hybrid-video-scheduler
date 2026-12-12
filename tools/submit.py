@@ -11,12 +11,16 @@ import httpx
 TERMINAL = ("DONE", "FAILED")
 
 
-def submit(client: httpx.Client, paths: list[Path], height: int | None = None) -> list[str]:
+def submit(client: httpx.Client, paths: list[Path], height: int | None = None,
+           operations: list[str] | None = None) -> list[str]:
     ids = []
-    for path in paths:
+    for i, path in enumerate(paths):
+        data = {"height": str(height)} if height else {}
+        if operations:
+            # если операций несколько, они чередуются по файлам пакета
+            data["operation"] = operations[i % len(operations)]
         with path.open("rb") as f:
-            r = client.post("/jobs", files={"file": (path.name, f, "video/mp4")},
-                            data={"height": str(height)} if height else None)
+            r = client.post("/jobs", files={"file": (path.name, f, "video/mp4")}, data=data or None)
         r.raise_for_status()
         ids.append(r.json()["id"])
     return ids
@@ -40,11 +44,12 @@ def wait(client: httpx.Client, ids: list[str], timeout_s: float = 1800, verbose:
 
 
 def print_table(jobs: list[dict]) -> None:
-    print(f"{'Файл':22} {'Состояние':9} {'Узел':8} {'Мпикс':>7} {'Передача':>9} {'Обработка':>10} {'Возврат':>8}")
+    print(f"{'Файл':22} {'Операция':15} {'Состояние':9} {'Узел':8} {'Мпикс':>7} "
+          f"{'Передача':>9} {'Обработка':>10} {'Возврат':>8}")
     for j in jobs:
         cells = [f"{j[k]:.1f}" if j[k] is not None else "-"
                  for k in ("work_mpx", "transfer_in_s", "processing_s", "transfer_out_s")]
-        print(f"{j['filename']:22} {j['state']:9} {j['node_id'] or '-':8} "
+        print(f"{j['filename']:22} {j['operation']:15} {j['state']:9} {j['node_id'] or '-':8} "
               f"{cells[0]:>7} {cells[1]:>9} {cells[2]:>10} {cells[3]:>8}")
 
 
@@ -53,11 +58,12 @@ def main() -> None:
     parser.add_argument("files", nargs="+", type=Path)
     parser.add_argument("--server", default="http://localhost:8000")
     parser.add_argument("--height", type=int, help="высота кадра результата")
+    parser.add_argument("--operation", nargs="+", help="операция или несколько операций, чередующихся по файлам")
     parser.add_argument("--wait", action="store_true", help="дождаться завершения всех заданий")
     args = parser.parse_args()
 
     with httpx.Client(base_url=args.server, timeout=120) as client:
-        ids = submit(client, args.files, args.height)
+        ids = submit(client, args.files, args.height, args.operation)
         print(f"поставлено заданий: {len(ids)}")
         if args.wait:
             print_table(wait(client, ids))

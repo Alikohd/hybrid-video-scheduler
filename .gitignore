@@ -1,7 +1,8 @@
 __pycache__/
 .venv/
 .pytest_cache/
-samples/
-results/raw/
+samples*/
+results/**/raw/
 .idea/
 remarks.md
+*.onnx

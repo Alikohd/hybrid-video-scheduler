@@ -1,0 +1,15 @@
+пакет: 12 видео из samples_long, версия: {'commit': '', 'dirty': False, 'image': 'sha256:2ad8f4f7b916'}
+04:12 {"strategy": "ect+HVS_PIPELINE=0", "repeat": 1, "makespan_s": 332.87, "mean_turnaround_s": 172.66, "estimate_error": 0.084, "cloud-1_jobs": 8, "cloud-1_util": 0.992, "edge-1_jobs": 2, "edge-1_util": 0.776, "edge-2_jobs": 2, "edge-2_util": 0.471}
+04:19 {"strategy": "ect+HVS_SEGMENT_S=10,HVS_PIPELINE=0", "repeat": 1, "makespan_s": 346.74, "mean_turnaround_s": 188.3, "estimate_error": 0.042, "cloud-1_jobs": 71, "cloud-1_util": 0.879, "edge-1_jobs": 14, "edge-1_util": 0.927, "edge-2_jobs": 23, "edge-2_util": 0.981}
+04:26 {"strategy": "ect+HVS_PIPELINE=0", "repeat": 2, "makespan_s": 325.07, "mean_turnaround_s": 175.5, "estimate_error": 0.045, "cloud-1_jobs": 8, "cloud-1_util": 0.992, "edge-1_jobs": 2, "edge-1_util": 0.665, "edge-2_jobs": 2, "edge-2_util": 0.689}
+04:33 {"strategy": "ect+HVS_SEGMENT_S=10,HVS_PIPELINE=0", "repeat": 2, "makespan_s": 326.01, "mean_turnaround_s": 183.56, "estimate_error": 0.045, "cloud-1_jobs": 73, "cloud-1_util": 0.919, "edge-1_jobs": 13, "edge-1_util": 0.951, "edge-2_jobs": 22, "edge-2_util": 0.973}
+04:39 {"strategy": "ect+HVS_PIPELINE=0", "repeat": 3, "makespan_s": 341.03, "mean_turnaround_s": 180.76, "estimate_error": 0.047, "cloud-1_jobs": 8, "cloud-1_util": 0.992, "edge-1_jobs": 2, "edge-1_util": 0.81, "edge-2_jobs": 2, "edge-2_util": 0.522}
+04:46 {"strategy": "ect+HVS_SEGMENT_S=10,HVS_PIPELINE=0", "repeat": 3, "makespan_s": 360.58, "mean_turnaround_s": 188.4, "estimate_error": 0.06, "cloud-1_jobs": 71, "cloud-1_util": 0.873, "edge-1_jobs": 14, "edge-1_util": 0.99, "edge-2_jobs": 23, "edge-2_util": 0.892}
+04:54 {"strategy": "ect+HVS_PIPELINE=0", "repeat": 4, "makespan_s": 379.09, "mean_turnaround_s": 191.45, "estimate_error": 0.051, "cloud-1_jobs": 8, "cloud-1_util": 0.993, "edge-1_jobs": 1, "edge-1_util": 0.279, "edge-2_jobs": 3, "edge-2_util": 0.638}
+05:00 {"strategy": "ect+HVS_SEGMENT_S=10,HVS_PIPELINE=0", "repeat": 4, "makespan_s": 328.63, "mean_turnaround_s": 183.34, "estimate_error": 0.044, "cloud-1_jobs": 73, "cloud-1_util": 0.919, "edge-1_jobs": 13, "edge-1_util": 0.968, "edge-2_jobs": 22, "edge-2_util": 0.921}
+05:08 {"strategy": "ect+HVS_PIPELINE=0", "repeat": 5, "makespan_s": 426.46, "mean_turnaround_s": 223.28, "estimate_error": 0.046, "cloud-1_jobs": 7, "cloud-1_util": 0.994, "edge-1_jobs": 2, "edge-1_util": 0.506, "edge-2_jobs": 3, "edge-2_util": 0.734}
+05:15 {"strategy": "ect+HVS_SEGMENT_S=10,HVS_PIPELINE=0", "repeat": 5, "makespan_s": 345.61, "mean_turnaround_s": 191.2, "estimate_error": 0.037, "cloud-1_jobs": 71, "cloud-1_util": 0.924, "edge-1_jobs": 14, "edge-1_util": 0.969, "edge-2_jobs": 23, "edge-2_util": 0.947}
+
+Стратегия         Время пакета, с   Ср. время задания, с
+ect+HVS_PIPELINE=0      360.9 ±  42.1          188.7 ±  20.6
+ect+HVS_SEGMENT_S=10,HVS_PIPELINE=0      341.5 ±  14.3          187.0 ±   3.4

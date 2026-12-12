@@ -1,0 +1,22 @@
+пакет: 4 видео из samples_few4, версия: {'commit': '', 'dirty': False, 'image': 'sha256:2ad8f4f7b916'}
+19:55 {"strategy": "ect", "repeat": 1, "makespan_s": 186.81, "mean_turnaround_s": 126.15, "estimate_error": 0.078, "cloud-1_jobs": 4, "cloud-1_util": 1.396, "edge-1_jobs": 0, "edge-1_util": 0.0, "edge-2_jobs": 0, "edge-2_util": 0.0}
+19:59 {"strategy": "ect+HVS_SEGMENT_S=10", "repeat": 1, "makespan_s": 200.35, "mean_turnaround_s": 123.42, "estimate_error": 0.047, "cloud-1_jobs": 32, "cloud-1_util": 1.488, "edge-1_jobs": 5, "edge-1_util": 0.781, "edge-2_jobs": 11, "edge-2_util": 0.869}
+20:04 {"strategy": "ect+HVS_SEGMENT_S=10,HVS_SEGMENT_AUTO=1", "repeat": 1, "makespan_s": 187.79, "mean_turnaround_s": 118.74, "estimate_error": 0.121, "cloud-1_jobs": 8, "cloud-1_util": 1.328, "edge-1_jobs": 2, "edge-1_util": 0.512, "edge-2_jobs": 5, "edge-2_util": 0.66}
+20:08 {"strategy": "ect", "repeat": 2, "makespan_s": 186.13, "mean_turnaround_s": 113.88, "estimate_error": 0.076, "cloud-1_jobs": 4, "cloud-1_util": 1.145, "edge-1_jobs": 0, "edge-1_util": 0.0, "edge-2_jobs": 0, "edge-2_util": 0.0}
+прогон ect+HVS_SEGMENT_S=10_2_try1 недействителен (сбой узла), повтор
+20:17 {"strategy": "ect+HVS_SEGMENT_S=10", "repeat": 2, "makespan_s": 148.72, "mean_turnaround_s": 100.19, "estimate_error": 0.043, "cloud-1_jobs": 37, "cloud-1_util": 1.318, "edge-1_jobs": 3, "edge-1_util": 0.711, "edge-2_jobs": 8, "edge-2_util": 0.982}
+20:22 {"strategy": "ect+HVS_SEGMENT_S=10,HVS_SEGMENT_AUTO=1", "repeat": 2, "makespan_s": 184.2, "mean_turnaround_s": 120.32, "estimate_error": 0.043, "cloud-1_jobs": 9, "cloud-1_util": 0.949, "edge-1_jobs": 4, "edge-1_util": 1.016, "edge-2_jobs": 2, "edge-2_util": 0.872}
+20:29 {"strategy": "ect", "repeat": 3, "makespan_s": 344.08, "mean_turnaround_s": 220.34, "estimate_error": 0.076, "cloud-1_jobs": 4, "cloud-1_util": 1.423, "edge-1_jobs": 0, "edge-1_util": 0.0, "edge-2_jobs": 0, "edge-2_util": 0.0}
+20:35 {"strategy": "ect+HVS_SEGMENT_S=10", "repeat": 3, "makespan_s": 256.19, "mean_turnaround_s": 182.75, "estimate_error": 0.044, "cloud-1_jobs": 27, "cloud-1_util": 1.19, "edge-1_jobs": 7, "edge-1_util": 0.887, "edge-2_jobs": 14, "edge-2_util": 0.984}
+20:40 {"strategy": "ect+HVS_SEGMENT_S=10,HVS_SEGMENT_AUTO=1", "repeat": 3, "makespan_s": 198.79, "mean_turnaround_s": 109.02, "estimate_error": 0.083, "cloud-1_jobs": 16, "cloud-1_util": 1.347, "edge-1_jobs": 3, "edge-1_util": 0.655, "edge-2_jobs": 7, "edge-2_util": 0.802}
+20:46 {"strategy": "ect", "repeat": 4, "makespan_s": 289.81, "mean_turnaround_s": 190.45, "estimate_error": 0.077, "cloud-1_jobs": 3, "cloud-1_util": 1.23, "edge-1_jobs": 0, "edge-1_util": 0.0, "edge-2_jobs": 1, "edge-2_util": 0.487}
+20:52 {"strategy": "ect+HVS_SEGMENT_S=10", "repeat": 4, "makespan_s": 257.95, "mean_turnaround_s": 187.4, "estimate_error": 0.041, "cloud-1_jobs": 23, "cloud-1_util": 1.385, "edge-1_jobs": 7, "edge-1_util": 0.974, "edge-2_jobs": 18, "edge-2_util": 0.985}
+20:56 {"strategy": "ect+HVS_SEGMENT_S=10,HVS_SEGMENT_AUTO=1", "repeat": 4, "makespan_s": 173.2, "mean_turnaround_s": 137.18, "estimate_error": 0.028, "cloud-1_jobs": 21, "cloud-1_util": 1.255, "edge-1_jobs": 3, "edge-1_util": 0.867, "edge-2_jobs": 2, "edge-2_util": 1.022}
+21:01 {"strategy": "ect", "repeat": 5, "makespan_s": 230.9, "mean_turnaround_s": 162.58, "estimate_error": 0.081, "cloud-1_jobs": 3, "cloud-1_util": 1.237, "edge-1_jobs": 0, "edge-1_util": 0.0, "edge-2_jobs": 1, "edge-2_util": 0.567}
+21:05 {"strategy": "ect+HVS_SEGMENT_S=10", "repeat": 5, "makespan_s": 184.73, "mean_turnaround_s": 113.02, "estimate_error": 0.046, "cloud-1_jobs": 33, "cloud-1_util": 1.366, "edge-1_jobs": 5, "edge-1_util": 0.902, "edge-2_jobs": 10, "edge-2_util": 1.057}
+21:09 {"strategy": "ect+HVS_SEGMENT_S=10,HVS_SEGMENT_AUTO=1", "repeat": 5, "makespan_s": 167.48, "mean_turnaround_s": 105.38, "estimate_error": 0.098, "cloud-1_jobs": 16, "cloud-1_util": 1.441, "edge-1_jobs": 3, "edge-1_util": 0.791, "edge-2_jobs": 7, "edge-2_util": 0.982}
+
+Стратегия         Время пакета, с   Ср. время задания, с
+ect                 247.5 ±  68.6          162.7 ±  44.2
+ect+HVS_SEGMENT_S=10      209.6 ±  47.2          141.4 ±  40.8
+ect+HVS_SEGMENT_S=10,HVS_SEGMENT_AUTO=1      182.3 ±  12.3          118.1 ±  12.4

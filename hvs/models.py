@@ -3,6 +3,7 @@ from enum import Enum
 
 class JobState(str, Enum):
     CREATED = "CREATED"
+    SPLIT = "SPLIT"  # длинное видео разбито на сегменты, которые выполняются как отдельные задания
     QUEUED = "QUEUED"
     ASSIGNED = "ASSIGNED"
     RUNNING = "RUNNING"
@@ -11,8 +12,9 @@ class JobState(str, Enum):
 
 
 TRANSITIONS: dict[JobState, set[JobState]] = {
-    JobState.CREATED: {JobState.QUEUED, JobState.FAILED},
-    JobState.QUEUED: {JobState.ASSIGNED},
+    JobState.CREATED: {JobState.QUEUED, JobState.SPLIT, JobState.FAILED},
+    JobState.SPLIT: {JobState.DONE, JobState.FAILED},
+    JobState.QUEUED: {JobState.ASSIGNED, JobState.SPLIT},
     JobState.ASSIGNED: {JobState.RUNNING, JobState.QUEUED},
     JobState.RUNNING: {JobState.DONE, JobState.QUEUED, JobState.FAILED},
     JobState.DONE: set(),
@@ -22,6 +24,7 @@ TRANSITIONS: dict[JobState, set[JobState]] = {
 TERMINAL_STATES = {JobState.DONE, JobState.FAILED}
 
 STATE_TIMESTAMPS = {
+    JobState.SPLIT: "queued_at",
     JobState.QUEUED: "queued_at",
     JobState.ASSIGNED: "assigned_at",
     JobState.RUNNING: "started_at",

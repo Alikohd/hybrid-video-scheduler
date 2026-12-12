@@ -1,0 +1,16 @@
+# Облачный узел на удалённой мощной машине. Сервер площадки доступен через SSH-туннель:
+#   ssh -N -L 127.0.0.1:18000:127.0.0.1:8000 root@<площадка>
+# Параметры канала не задаются: узел передаёт файлы по реальной сети и сам их измеряет.
+name: hvs-cloud
+
+services:
+  cloud-1:
+    build: .
+    image: hvs:local
+    command: ["python", "-m", "hvs.worker"]
+    restart: unless-stopped
+    cpus: 3.0
+    environment:
+      HVS_SERVER: ${HVS_SITE_URL:-http://host.docker.internal:18000}
+      HVS_NODE_ID: cloud-1
+      HVS_ZONE: cloud

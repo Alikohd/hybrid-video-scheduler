@@ -61,13 +61,29 @@ def transcode_cmd(src: Path, dst: Path, height: int | None = None) -> list[str]:
     return cmd
 
 
+def frames_cmd(src: Path, out_dir: Path, fps: float) -> list[str]:
+    return ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(src),
+            "-vf", f"fps={fps}", "-q:v", "3", str(out_dir / "%05d.jpg")]
+
+
+def segment_cmd(src: Path, pattern: Path, segment_s: float) -> list[str]:
+    # видео режется по ключевым кадрам без перекодирования
+    return ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(src), "-map", "0", "-c", "copy",
+            "-f", "segment", "-segment_time", str(segment_s), "-reset_timestamps", "1", str(pattern)]
+
+
+def concat_cmd(list_file: Path, dst: Path) -> list[str]:
+    return ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-f", "concat", "-safe", "0",
+            "-i", str(list_file), "-c", "copy", "-movflags", "+faststart", str(dst)]
+
+
 def synthetic_clip_cmd(dst: Path, width: int, height: int, fps: int,
-                       duration_s: float, bitrate_kbps: int) -> list[str]:
+                       duration_s: float, bitrate_kbps: int, gop: int | None = None) -> list[str]:
     return [
         "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
         "-f", "lavfi", "-i", f"testsrc2=size={width}x{height}:rate={fps}",
         "-vf", "noise=alls=12:allf=t", "-t", str(duration_s),
         "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
         "-b:v", f"{bitrate_kbps}k", "-maxrate", f"{bitrate_kbps}k", "-bufsize", f"{2 * bitrate_kbps}k",
-        str(dst),
+        *(["-g", str(gop)] if gop else []), str(dst),
     ]

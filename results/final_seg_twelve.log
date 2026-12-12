@@ -1,0 +1,21 @@
+пакет: 12 видео из samples_long, версия: {'commit': '', 'dirty': False, 'image': 'sha256:2ad8f4f7b916'}
+01:18 {"strategy": "ect", "repeat": 1, "makespan_s": 466.99, "mean_turnaround_s": 235.11, "estimate_error": 0.045, "cloud-1_jobs": 8, "cloud-1_util": 1.388, "edge-1_jobs": 1, "edge-1_util": 0.233, "edge-2_jobs": 3, "edge-2_util": 0.549}
+01:27 {"strategy": "ect+HVS_SEGMENT_S=10", "repeat": 1, "makespan_s": 426.93, "mean_turnaround_s": 251.65, "estimate_error": 0.047, "cloud-1_jobs": 61, "cloud-1_util": 1.463, "edge-1_jobs": 16, "edge-1_util": 0.964, "edge-2_jobs": 31, "edge-2_util": 1.067}
+01:34 {"strategy": "ect+HVS_SEGMENT_S=10,HVS_SEGMENT_AUTO=1", "repeat": 1, "makespan_s": 346.46, "mean_turnaround_s": 165.09, "estimate_error": 0.076, "cloud-1_jobs": 8, "cloud-1_util": 1.351, "edge-1_jobs": 4, "edge-1_util": 0.825, "edge-2_jobs": 11, "edge-2_util": 0.869}
+01:40 {"strategy": "ect", "repeat": 2, "makespan_s": 309.6, "mean_turnaround_s": 172.71, "estimate_error": 0.054, "cloud-1_jobs": 8, "cloud-1_util": 1.273, "edge-1_jobs": 2, "edge-1_util": 0.746, "edge-2_jobs": 2, "edge-2_util": 0.777}
+01:46 {"strategy": "ect+HVS_SEGMENT_S=10", "repeat": 2, "makespan_s": 306.37, "mean_turnaround_s": 179.6, "estimate_error": 0.044, "cloud-1_jobs": 73, "cloud-1_util": 1.387, "edge-1_jobs": 13, "edge-1_util": 1.04, "edge-2_jobs": 22, "edge-2_util": 1.024}
+01:53 {"strategy": "ect+HVS_SEGMENT_S=10,HVS_SEGMENT_AUTO=1", "repeat": 2, "makespan_s": 306.35, "mean_turnaround_s": 160.39, "estimate_error": 0.08, "cloud-1_jobs": 8, "cloud-1_util": 1.287, "edge-1_jobs": 4, "edge-1_util": 0.888, "edge-2_jobs": 11, "edge-2_util": 0.94}
+02:00 {"strategy": "ect", "repeat": 3, "makespan_s": 376.94, "mean_turnaround_s": 210.77, "estimate_error": 0.041, "cloud-1_jobs": 7, "cloud-1_util": 1.404, "edge-1_jobs": 2, "edge-1_util": 0.6, "edge-2_jobs": 3, "edge-2_util": 0.846}
+02:07 {"strategy": "ect+HVS_SEGMENT_S=10", "repeat": 3, "makespan_s": 339.19, "mean_turnaround_s": 200.7, "estimate_error": 0.05, "cloud-1_jobs": 72, "cloud-1_util": 1.419, "edge-1_jobs": 12, "edge-1_util": 1.036, "edge-2_jobs": 24, "edge-2_util": 1.035}
+02:14 {"strategy": "ect+HVS_SEGMENT_S=10,HVS_SEGMENT_AUTO=1", "repeat": 3, "makespan_s": 335.08, "mean_turnaround_s": 158.84, "estimate_error": 0.041, "cloud-1_jobs": 17, "cloud-1_util": 1.409, "edge-1_jobs": 6, "edge-1_util": 0.924, "edge-2_jobs": 11, "edge-2_util": 0.968}
+02:20 {"strategy": "ect", "repeat": 4, "makespan_s": 306.86, "mean_turnaround_s": 173.43, "estimate_error": 0.053, "cloud-1_jobs": 8, "cloud-1_util": 1.239, "edge-1_jobs": 1, "edge-1_util": 0.399, "edge-2_jobs": 3, "edge-2_util": 0.874}
+02:26 {"strategy": "ect+HVS_SEGMENT_S=10", "repeat": 4, "makespan_s": 297.91, "mean_turnaround_s": 161.9, "estimate_error": 0.044, "cloud-1_jobs": 75, "cloud-1_util": 1.291, "edge-1_jobs": 12, "edge-1_util": 0.928, "edge-2_jobs": 21, "edge-2_util": 1.088}
+02:33 {"strategy": "ect+HVS_SEGMENT_S=10,HVS_SEGMENT_AUTO=1", "repeat": 4, "makespan_s": 327.47, "mean_turnaround_s": 159.11, "estimate_error": 0.06, "cloud-1_jobs": 9, "cloud-1_util": 1.389, "edge-1_jobs": 3, "edge-1_util": 0.748, "edge-2_jobs": 11, "edge-2_util": 0.894}
+02:39 {"strategy": "ect", "repeat": 5, "makespan_s": 308.96, "mean_turnaround_s": 163.1, "estimate_error": 0.037, "cloud-1_jobs": 8, "cloud-1_util": 1.261, "edge-1_jobs": 1, "edge-1_util": 0.356, "edge-2_jobs": 3, "edge-2_util": 0.82}
+02:45 {"strategy": "ect+HVS_SEGMENT_S=10", "repeat": 5, "makespan_s": 271.37, "mean_turnaround_s": 152.75, "estimate_error": 0.038, "cloud-1_jobs": 76, "cloud-1_util": 1.312, "edge-1_jobs": 11, "edge-1_util": 0.994, "edge-2_jobs": 21, "edge-2_util": 1.091}
+02:51 {"strategy": "ect+HVS_SEGMENT_S=10,HVS_SEGMENT_AUTO=1", "repeat": 5, "makespan_s": 270.55, "mean_turnaround_s": 142.17, "estimate_error": 0.074, "cloud-1_jobs": 9, "cloud-1_util": 1.24, "edge-1_jobs": 3, "edge-1_util": 0.859, "edge-2_jobs": 11, "edge-2_util": 1.051}
+
+Стратегия         Время пакета, с   Ср. время задания, с
+ect                 353.9 ±  69.8          191.0 ±  30.7
+ect+HVS_SEGMENT_S=10      328.4 ±  60.2          189.3 ±  39.4
+ect+HVS_SEGMENT_S=10,HVS_SEGMENT_AUTO=1      317.2 ±  29.9          157.1 ±   8.7
